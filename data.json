@@ -8,44 +8,44 @@
     {
       "id": "matteo",
       "name": "Matteo",
-      "contributions_total": 8218,
-      "ownership_pct": 0.185
+      "contributions_total": 8368,
+      "ownership_pct": 0.186
     },
     {
       "id": "robert",
       "name": "Robert",
-      "contributions_total": 3750,
-      "ownership_pct": 0.084
+      "contributions_total": 3825,
+      "ownership_pct": 0.085
     },
     {
       "id": "paolo",
       "name": "Paolo",
-      "contributions_total": 4275,
-      "ownership_pct": 0.096
+      "contributions_total": 4375,
+      "ownership_pct": 0.097
     },
     {
       "id": "elisa",
       "name": "Elisa",
-      "contributions_total": 3375,
-      "ownership_pct": 0.076
+      "contributions_total": 3450,
+      "ownership_pct": 0.077
     },
     {
       "id": "ornella",
       "name": "Ornella",
-      "contributions_total": 6415,
+      "contributions_total": 6490,
       "ownership_pct": 0.144
     },
     {
       "id": "palma",
       "name": "Palma",
       "contributions_total": 5539,
-      "ownership_pct": 0.125
+      "ownership_pct": 0.123
     },
     {
       "id": "giuseppe",
       "name": "Giuseppe",
       "contributions_total": 5539,
-      "ownership_pct": 0.125
+      "ownership_pct": 0.123
     },
     {
       "id": "emma",
@@ -74,14 +74,14 @@
     {
       "id": "dominic",
       "name": "Dominic",
-      "contributions_total": 2300,
-      "ownership_pct": 0.052
+      "contributions_total": 2400,
+      "ownership_pct": 0.053
     },
     {
       "id": "luigi-manuela",
       "name": "Luigi & Manuela",
       "contributions_total": 1050,
-      "ownership_pct": 0.024
+      "ownership_pct": 0.023
     }
   ],
   "transactions": [
@@ -3497,6 +3497,19 @@
       "invested_cum": 51172,
       "perf_eur": 5769,
       "perf_pct": 0.130
+    },
+    {
+      "date": "2026-10-31",
+      "period": "2026-10",
+      "contrib_cum": 45051,
+      "dividends_net": 0,
+      "cap_gains_net": 0,
+      "market_value_gross": 49653,
+      "realized_cum_net": 6697,
+      "realized_pct": 0.149,
+      "invested_cum": 51747,
+      "perf_eur": 4602,
+      "perf_pct": 0.102
     }
   ] 
 }
