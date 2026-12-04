@@ -93,12 +93,31 @@ let chartAccounts;
 let pfMode = 'pct';
 let pfRows = [];
 
+// Ordinamento: "Totale" e "Oggi" ordinano per % o per € a seconda della vista attiva
+let pfSort = { key: 'value', dir: -1 };
+const sortValue = (r, key) => {
+  const prev = r.value - r.daily;
+  if (key === 'total') return pfMode === 'pct' ? r.gainPct : r.gain;
+  if (key === 'today') return pfMode === 'pct' ? (prev ? r.daily / prev : 0) : r.daily;
+  return r[key];
+};
+
 function renderPositionsTable(rows = pfRows) {
   pfRows = rows;
+  const sorted = [...rows].sort((a, b) => {
+    const x = sortValue(a, pfSort.key), y = sortValue(b, pfSort.key);
+    return (typeof x === 'string' ? x.localeCompare(y, 'it') : x - y) * pfSort.dir;
+  });
+  document.querySelectorAll('#tablePortfolio th[data-sort]').forEach(th => {
+    const label = th.textContent.replace(/ [▲▼]$/, '');
+    const active = th.dataset.sort === pfSort.key;
+    th.textContent = active ? `${label} ${pfSort.dir > 0 ? '▲' : '▼'}` : label;
+    th.classList.toggle('sorted', active);
+  });
   const fmt = (eur, pct) => pfMode === 'pct' ? fmtP(pct) : fmtE(eur);
   const tbody = document.querySelector('#tablePortfolio tbody');
   tbody.innerHTML = '';
-  for (const r of rows) {
+  for (const r of sorted) {
     const prev = r.value - r.daily;
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${r.name}${r.live ? '' : ' *'}<div class="muted">${r.account} · ${r.ticker}</div></td>`
@@ -117,7 +136,12 @@ function setPositionsMode(mode) {
 
 function initPositionsMode() {
   document.querySelectorAll('#pf-mode-filters .filter-btn').forEach(b => b.addEventListener('click', () => setPositionsMode(b.dataset.mode)));
-  document.querySelectorAll('#tablePortfolio .pf-mode-toggle').forEach(th => th.addEventListener('click', () => setPositionsMode(pfMode === 'pct' ? 'eur' : 'pct')));
+  document.querySelectorAll('#tablePortfolio th[data-sort]').forEach(th => th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    // Primo clic: testo A→Z, numeri dal più grande; clic successivi invertono
+    pfSort = pfSort.key === key ? { key, dir: -pfSort.dir } : { key, dir: key === 'name' ? 1 : -1 };
+    renderPositionsTable();
+  }));
 }
 
 function renderPortfolio(pf) {
