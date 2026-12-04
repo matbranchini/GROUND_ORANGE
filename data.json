@@ -8,56 +8,56 @@
     {
       "id": "matteo",
       "name": "Matteo",
-      "contributions_total": 8368,
-      "ownership_pct": 0.186
+      "contributions_total": 9568,
+      "ownership_pct": 0.209
     },
     {
       "id": "robert",
       "name": "Robert",
       "contributions_total": 3825,
-      "ownership_pct": 0.085
+      "ownership_pct": 0.083
     },
     {
       "id": "paolo",
       "name": "Paolo",
-      "contributions_total": 4375,
-      "ownership_pct": 0.097
+      "contributions_total": 4475,
+      "ownership_pct": 0.098
     },
     {
       "id": "elisa",
       "name": "Elisa",
-      "contributions_total": 3450,
+      "contributions_total": 3525,
       "ownership_pct": 0.077
     },
     {
       "id": "ornella",
       "name": "Ornella",
-      "contributions_total": 6490,
-      "ownership_pct": 0.144
+      "contributions_total": 6565,
+      "ownership_pct": 0.143
     },
     {
       "id": "palma",
       "name": "Palma",
-      "contributions_total": 5539,
-      "ownership_pct": 0.123
+      "contributions_total": 5689,
+      "ownership_pct": 0.124
     },
     {
       "id": "giuseppe",
       "name": "Giuseppe",
-      "contributions_total": 5539,
-      "ownership_pct": 0.123
+      "contributions_total": 5689,
+      "ownership_pct": 0.124
     },
     {
       "id": "emma",
       "name": "Emma",
       "contributions_total": 1750,
-      "ownership_pct": 0.039
+      "ownership_pct": 0.038
     },
     {
       "id": "luca",
       "name": "Luca",
       "contributions_total": 1750,
-      "ownership_pct": 0.039
+      "ownership_pct": 0.038
     },
     {
       "id": "elisa-r",
@@ -74,14 +74,8 @@
     {
       "id": "dominic",
       "name": "Dominic",
-      "contributions_total": 2400,
-      "ownership_pct": 0.053
-    },
-    {
-      "id": "luigi-manuela",
-      "name": "Luigi & Manuela",
-      "contributions_total": 1050,
-      "ownership_pct": 0.023
+      "contributions_total": 2500,
+      "ownership_pct": 0.055
     }
   ],
   "transactions": [
@@ -3429,9 +3423,8 @@
       "realized_pct": 0.129,
       "invested_cum": 44754,
       "perf_eur": 5927,
-      "perf_pct": 0.150
-    }
-    ,
+      "perf_pct": 0.15
+    },
     {
       "date": "2026-05-28",
       "period": "2026-05",
@@ -3444,8 +3437,7 @@
       "invested_cum": 46445,
       "perf_eur": 6449,
       "perf_pct": 0.159
-    }
-    ,
+    },
     {
       "date": "2026-06-28",
       "period": "2026-06",
@@ -3496,7 +3488,7 @@
       "realized_pct": 0.151,
       "invested_cum": 51172,
       "perf_eur": 5769,
-      "perf_pct": 0.130
+      "perf_pct": 0.13
     },
     {
       "date": "2026-10-31",
@@ -3510,6 +3502,19 @@
       "invested_cum": 51747,
       "perf_eur": 4602,
       "perf_pct": 0.102
+    },
+    {
+      "date": "2026-11-30",
+      "period": "2026-11",
+      "contrib_cum": 45851,
+      "dividends_net": 328,
+      "cap_gains_net": 0,
+      "market_value_gross": 51134,
+      "realized_cum_net": 7025,
+      "realized_pct": 0.153,
+      "invested_cum": 52876,
+      "perf_eur": 5283,
+      "perf_pct": 0.115
     }
-  ] 
+  ]
 }
