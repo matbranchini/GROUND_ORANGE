@@ -81,5 +81,11 @@ button.secondary{background:transparent}
 #tablePortfolio th[data-sort]{cursor:pointer;user-select:none}
 #tablePortfolio th[data-sort]:hover{color:var(--accent)}
 #tablePortfolio th.sorted{color:var(--accent)}
+/* Colonna Titolo fissa a sinistra e intestazione fissa in alto durante lo scorrimento */
+#pf-table-wrap{max-height:75vh}
+#tablePortfolio th:first-child,#tablePortfolio td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--border)}
+#tablePortfolio thead th{z-index:2}
+#tablePortfolio thead th:first-child{z-index:3;background:#0f1422}
 #tablePortfolio td .muted{font-size:11px;margin-top:2px}
 #tablePortfolio td:first-child{white-space:normal;min-width:180px}
+@media (max-width: 768px){#tablePortfolio td:first-child{min-width:130px;max-width:150px}}

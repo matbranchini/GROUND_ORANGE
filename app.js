@@ -121,9 +121,9 @@ function renderPositionsTable(rows = pfRows) {
     const prev = r.value - r.daily;
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${r.name}${r.live ? '' : ' *'}<div class="muted">${r.account} · ${r.ticker}</div></td>`
-      + `<td>${fmtE(r.priceEur)}</td><td>${fmtE(r.value)}</td>`
       + `<td class="${signClass(r.daily)}">${fmt(r.daily, prev ? r.daily / prev : 0)}</td>`
       + `<td class="${signClass(r.gain)}">${fmt(r.gain, r.gainPct)}</td>`
+      + `<td>${fmtE(r.priceEur)}</td><td>${fmtE(r.value)}</td>`
       + `<td>${r.qty.toLocaleString('it-IT', { maximumFractionDigits: 6 })}</td><td>${fmtE(r.avgEur)}</td>`;
     tbody.appendChild(tr);
   }
