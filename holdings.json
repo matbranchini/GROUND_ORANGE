@@ -1,6 +1,12 @@
 {
   "fund_share": 0.59,
   "usd_eur_fallback": 0.88,
+  "dividend_tax": {
+    "Banca": 0.26,
+    "Trade Republic": 0.30,
+    "Boursobank": 0.30,
+    "Boursobank PEA": 0
+  },
   "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo.",
   "holdings": [
     {

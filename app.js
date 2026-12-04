@@ -76,7 +76,7 @@ function computePortfolio(cfg, prices) {
   const sum = k => rows.reduce((t, r) => t + r[k], 0);
   const value = sum('value'), cost = sum('cost_eur'), daily = sum('daily');
   const share = Number(cfg.fund_share || 1);
-  return { rows, value, cost, gain: value - cost, daily, share, fundValue: value * share, fundDaily: daily * share, liveCount: rows.filter(r => r.live).length };
+  return { rows, value, cost, gain: value - cost, daily, share, fx, fundValue: value * share, fundDaily: daily * share, liveCount: rows.filter(r => r.live).length };
 }
 
 let holdingsCfg = null;
@@ -173,17 +173,116 @@ function renderPortfolio(pf) {
   });
 }
 
+let lastPf = null;
+
 async function refreshPortfolio(contribCum) {
   document.getElementById('kpi-live-total').textContent = 'Caricamento...';
   document.getElementById('pf-value').textContent = 'Caricamento...';
   try {
     const pf = await loadPortfolio();
+    lastPf = pf;
     renderPortfolio(pf);
     renderLive(pf, contribCum);
+    if (document.getElementById('dividends').classList.contains('active')) renderDividends();
   } catch (e) {
     console.error('Errore portafoglio:', e);
     document.getElementById('kpi-live-total').textContent = 'Dati non disponibili';
     document.getElementById('pf-value').textContent = 'Dati non disponibili';
+  }
+}
+
+// ---- Dividendi (solo vista ?mb) ----
+const fmtD = s => s.split('-').reverse().join('/');
+const addYear = s => { const [y, m, d] = s.split('-'); return `${Number(y) + 1}-${m}-${d}`; };
+let dividendsData = null;
+
+// Prossimi 12 mesi per data di PAGAMENTO: stacchi degli ultimi 12 mesi spostati avanti di un anno (stimati);
+// se Yahoo conosce già il prossimo stacco lo usa al posto della stima più vicina (confermato),
+// incluso uno già staccato ma non ancora pagato.
+const DAY = 864e5;
+const addDays = (s, n) => new Date(new Date(s).getTime() + n * DAY).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / DAY);
+
+function projectDividends(item, today, end) {
+  // Giorni tra stacco e pagamento: quelli annunciati se noti, altrimenti 2 per Borsa Italiana e 14 per gli altri
+  const defaultGap = (item.yahoo || '').endsWith('.MI') ? 2 : 14;
+  const gap = item.ex_date && item.pay_date ? Math.min(Math.max(daysBetween(item.ex_date, item.pay_date), 0), 60) : defaultGap;
+  // Lo stesso stacco può comparire due volte nella finestra di 12 mesi (es. 04/12/2025 e 03/12/2026):
+  // tiene solo il più recente di ogni "appuntamento" annuale
+  const kept = [];
+  for (const [d, amount] of [...(item.history || [])].sort((a, b) => b[0].localeCompare(a[0]))) {
+    if (!kept.some(k => Math.abs(daysBetween(addYear(d), k.d)) <= 45)) kept.push({ d, amount });
+  }
+  const events = kept.map(({ d, amount }) => {
+    const ex = addYear(d);
+    return { date: ex, pay: addDays(ex, gap), amount, confirmed: false };
+  });
+  if (item.ex_date) {
+    const pay = item.pay_date || addDays(item.ex_date, gap);
+    if (pay >= today) {
+      const dist = e => Math.abs(daysBetween(e.date, item.ex_date));
+      const near = events.filter(e => dist(e) <= 45).sort((a, b) => dist(a) - dist(b))[0];
+      const lastAmount = kept.find(k => k.d === item.ex_date)?.amount ?? item.last_amount;
+      if (near) Object.assign(near, { date: item.ex_date, pay, confirmed: true });
+      else if (lastAmount) events.push({ date: item.ex_date, pay, amount: lastAmount, confirmed: true });
+    }
+  }
+  return events.filter(e => e.pay >= today && e.pay <= end);
+}
+
+function computeDividends(cfg, data, pf) {
+  const today = new Date().toISOString().slice(0, 10);
+  const end = addYear(today);
+  const taxes = cfg.dividend_tax || {};
+  const rows = [];
+  for (const h of cfg.holdings) {
+    const item = data.items?.[h.ticker];
+    if (!item) continue;
+    const cur = item.currency || h.currency;
+    const rate = cur === 'EUR' ? 1 : cur === 'USD' ? pf.fx : null;
+    if (rate == null) continue;
+    const tax = taxes[h.account] ?? 0.26;
+    for (const e of projectDividends(item, today, end)) {
+      const gross = h.qty * e.amount * rate;
+      rows.push({ ...e, name: h.name, account: h.account, qty: h.qty, cur, tax, gross, net: gross * (1 - tax) });
+    }
+  }
+  rows.sort((a, b) => a.pay.localeCompare(b.pay));
+  const gross = rows.reduce((t, r) => t + r.gross, 0), net = rows.reduce((t, r) => t + r.net, 0);
+  return { rows, gross, net, payers: new Set(rows.map(r => r.name)).size };
+}
+
+async function renderDividends() {
+  if (!lastPf || !holdingsCfg) return;
+  try {
+    dividendsData ??= await fetch('dividends.json', { cache: 'no-store' }).then(r => r.json());
+  } catch (e) {
+    document.getElementById('div-net').textContent = 'Dati non disponibili';
+    return;
+  }
+  const dv = computeDividends(holdingsCfg, dividendsData, lastPf);
+  const txt = (id, t) => document.getElementById(id).textContent = t;
+  txt('div-net', fmtE(dv.net));
+  txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.value ? dv.net / lastPf.value : 0)} sul valore attuale`);
+  txt('div-gross', fmtE(dv.gross));
+  txt('div-tax', `Tasse stimate ${fmtE(dv.gross - dv.net)}`);
+  const next = dv.rows[0];
+  txt('div-next', next ? fmtD(next.pay) : '—');
+  txt('div-next-sub', next ? `${next.name} · ${fmtE(next.net)} netti${next.confirmed ? '' : ' (stima)'}` : 'Nessun pagamento previsto');
+  txt('div-count', `${dv.payers} / ${holdingsCfg.holdings.length}`);
+  txt('div-updated', `Dati Yahoo aggiornati al ${fmtD(dividendsData.updated)}`);
+
+  const tbody = document.querySelector('#tableDividends tbody');
+  tbody.innerHTML = '';
+  for (const r of dv.rows) {
+    const tr = document.createElement('tr');
+    if (!r.confirmed) tr.className = 'div-estimated';
+    tr.innerHTML = `<td>${fmtD(r.pay)}<div class="muted">${r.confirmed ? 'confermato' : 'stimato'}</div></td>`
+      + `<td>${r.name}<div class="muted">${r.account}</div></td>`
+      + `<td class="positive">${fmtE(r.net)}</td><td>${fmtE(r.gross)}</td>`
+      + `<td>${r.amount.toLocaleString('it-IT', { maximumFractionDigits: 4 })} ${r.cur}</td>`
+      + `<td>${r.qty.toLocaleString('it-IT', { maximumFractionDigits: 6 })}</td><td>${fmtD(r.date)}</td><td>${fmtP(r.tax)}</td>`;
+    tbody.appendChild(tr);
   }
 }
 
@@ -533,6 +632,7 @@ function wireForms(getData){
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.tab === 'live' || (btn.dataset.tab === 'portfolio' && !loaded)) refresh();
+      if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
     });
   });
 })();

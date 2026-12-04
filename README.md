@@ -15,6 +15,13 @@ Modifica `data.json` manualmente.
 - Il sito converte in €, calcola valore, utile, P/L del giorno e quota fondo (`fund_share`).
   Se un ticker non è nel foglio usa `last_price`.
 
+## Dividendi (scheda "Dividendi", solo con `?mb`)
+- `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`
+  e scrive `dividends.json`. Lo esegue ogni notte la GitHub Action `.github/workflows/dividends.yml`
+  (scheda Actions → "Aggiorna dividendi" → "Run workflow" per lanciarlo a mano).
+- Il sito calcola i pagamenti dei prossimi 12 mesi = quantità attuale × dividendo per azione, al netto delle
+  aliquote per conto in `holdings.json` (`dividend_tax`).
+
 ## Local demo
 ```bash
 python -m http.server 8080
