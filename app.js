@@ -208,10 +208,12 @@ function projectDividends(item, today, end) {
   const defaultGap = (item.yahoo || '').endsWith('.MI') ? 2 : 14;
   const gap = item.ex_date && item.pay_date ? Math.min(Math.max(daysBetween(item.ex_date, item.pay_date), 0), 60) : defaultGap;
   // Lo stesso stacco può comparire due volte nella finestra di 12 mesi (es. 04/12/2025 e 03/12/2026):
-  // tiene solo il più recente di ogni "appuntamento" annuale
+  // tiene solo il più recente di ogni "appuntamento" annuale. Tolleranza = metà dell'intervallo tra pagamenti.
+  const history = item.history || [];
+  const tolerance = Math.min(45, Math.floor(365 / Math.max(history.length, 1) / 2));
   const kept = [];
-  for (const [d, amount] of [...(item.history || [])].sort((a, b) => b[0].localeCompare(a[0]))) {
-    if (!kept.some(k => Math.abs(daysBetween(addYear(d), k.d)) <= 45)) kept.push({ d, amount });
+  for (const [d, amount] of [...history].sort((a, b) => b[0].localeCompare(a[0]))) {
+    if (!kept.some(k => Math.abs(daysBetween(addYear(d), k.d)) <= tolerance)) kept.push({ d, amount });
   }
   const events = kept.map(({ d, amount }) => {
     const ex = addYear(d);
@@ -242,9 +244,12 @@ function computeDividends(cfg, data, pf) {
     const rate = cur === 'EUR' ? 1 : cur === 'USD' ? pf.fx : null;
     if (rate == null) continue;
     const tax = taxes[h.account] ?? 0.26;
+    const posValue = pf.rows.find(r => r.ticker === h.ticker && r.account === h.account)?.value || 0;
     for (const e of projectDividends(item, today, end)) {
       const gross = h.qty * e.amount * rate;
-      rows.push({ ...e, name: h.name, account: h.account, qty: h.qty, cur, tax, gross, net: gross * (1 - tax) });
+      const net = gross * (1 - tax);
+      // Resa netta del singolo pagamento rispetto al valore attuale della posizione
+      rows.push({ ...e, name: h.name, account: h.account, qty: h.qty, cur, tax, gross, net, netYield: posValue ? net / posValue : 0 });
     }
   }
   rows.sort((a, b) => a.pay.localeCompare(b.pay));
@@ -279,7 +284,7 @@ async function renderDividends() {
     if (!r.confirmed) tr.className = 'div-estimated';
     tr.innerHTML = `<td>${fmtD(r.pay)}<div class="muted">${r.confirmed ? 'confermato' : 'stimato'}</div></td>`
       + `<td>${r.name}<div class="muted">${r.account}</div></td>`
-      + `<td class="positive">${fmtE(r.net)}</td><td>${fmtE(r.gross)}</td>`
+      + `<td class="positive">${fmtE(r.net)}</td><td>${fmtP(r.netYield)}</td>`
       + `<td>${r.amount.toLocaleString('it-IT', { maximumFractionDigits: 4 })} ${r.cur}</td>`
       + `<td>${r.qty.toLocaleString('it-IT', { maximumFractionDigits: 6 })}</td><td>${fmtD(r.date)}</td><td>${fmtP(r.tax)}</td>`;
     tbody.appendChild(tr);
