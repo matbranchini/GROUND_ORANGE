@@ -1,0 +1,304 @@
+{
+  "fund_share": 0.59,
+  "usd_eur_fallback": 0.88,
+  "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo.",
+  "holdings": [
+    {
+      "name": "Poste Italiane",
+      "ticker": "BIT:PST",
+      "account": "Banca",
+      "qty": 380,
+      "currency": "EUR",
+      "cost_eur": 5134.75,
+      "last_price": 24.21
+    },
+    {
+      "name": "Intesa Sanpaolo",
+      "ticker": "BIT:ISP",
+      "account": "Banca",
+      "qty": 1500,
+      "currency": "EUR",
+      "cost_eur": 5155.5,
+      "last_price": 5.698
+    },
+    {
+      "name": "Generali",
+      "ticker": "BIT:G",
+      "account": "Banca",
+      "qty": 180,
+      "currency": "EUR",
+      "cost_eur": 4076.3,
+      "last_price": 44.5
+    },
+    {
+      "name": "Azimut Holding",
+      "ticker": "BIT:AZM",
+      "account": "Banca",
+      "qty": 201,
+      "currency": "EUR",
+      "cost_eur": 4927.79,
+      "last_price": 36.81
+    },
+    {
+      "name": "Advanced Micro Devices",
+      "ticker": "NASDAQ:AMD",
+      "account": "Banca",
+      "qty": 15,
+      "currency": "USD",
+      "cost_eur": 5553.31,
+      "last_price": 490.43
+    },
+    {
+      "name": "Enel",
+      "ticker": "BIT:ENEL",
+      "account": "Banca",
+      "qty": 650,
+      "currency": "EUR",
+      "cost_eur": 4268.1,
+      "last_price": 9.979
+    },
+    {
+      "name": "Okta",
+      "ticker": "NASDAQ:OKTA",
+      "account": "Banca",
+      "qty": 10,
+      "currency": "USD",
+      "cost_eur": 1002.97,
+      "last_price": 232.17
+    },
+    {
+      "name": "SoFi Technologies",
+      "ticker": "NASDAQ:SOFI",
+      "account": "Banca",
+      "qty": 150,
+      "currency": "USD",
+      "cost_eur": 2526.81,
+      "last_price": 13.48
+    },
+    {
+      "name": "Sabre Corp",
+      "ticker": "NASDAQ:SABR",
+      "account": "Banca",
+      "qty": 1000,
+      "currency": "USD",
+      "cost_eur": 7944.73,
+      "last_price": 1.96
+    },
+    {
+      "name": "Arm Holdings",
+      "ticker": "NASDAQ:ARM",
+      "account": "Banca",
+      "qty": 10,
+      "currency": "USD",
+      "cost_eur": 1373.61,
+      "last_price": 179.63
+    },
+    {
+      "name": "Amcor",
+      "ticker": "NYSE:AMCR",
+      "account": "Banca",
+      "qty": 40,
+      "currency": "USD",
+      "cost_eur": 1968.86,
+      "last_price": 44.69
+    },
+    {
+      "name": "Super Micro Computer",
+      "ticker": "NASDAQ:SMCI",
+      "account": "Banca",
+      "qty": 50,
+      "currency": "USD",
+      "cost_eur": 1362.9,
+      "last_price": 25.93
+    },
+    {
+      "name": "Cadence Design",
+      "ticker": "NASDAQ:CDNS",
+      "account": "Banca",
+      "qty": 4,
+      "currency": "USD",
+      "cost_eur": 1175.08,
+      "last_price": 306.2
+    },
+    {
+      "name": "Infineon",
+      "ticker": "ETR:IFX",
+      "account": "Banca",
+      "qty": 20,
+      "currency": "EUR",
+      "cost_eur": 1167.1,
+      "last_price": 47.66
+    },
+    {
+      "name": "Hims & Hers",
+      "ticker": "NYSE:HIMS",
+      "account": "Banca",
+      "qty": 60,
+      "currency": "USD",
+      "cost_eur": 1936.22,
+      "last_price": 15.39
+    },
+    {
+      "name": "PayPal",
+      "ticker": "NASDAQ:PYPL",
+      "account": "Banca",
+      "qty": 15,
+      "currency": "USD",
+      "cost_eur": 985.85,
+      "last_price": 55.59
+    },
+    {
+      "name": "Ouster",
+      "ticker": "NASDAQ:OUST",
+      "account": "Banca",
+      "qty": 25,
+      "currency": "USD",
+      "cost_eur": 1054.95,
+      "last_price": 34.11
+    },
+    {
+      "name": "Space Exploration",
+      "ticker": "NASDAQ:SPCX",
+      "account": "Banca",
+      "qty": 5,
+      "currency": "USD",
+      "cost_eur": 747.22,
+      "last_price": 138.74
+    },
+    {
+      "name": "Novo Nordisk",
+      "ticker": "NYSE:NVO",
+      "account": "Banca",
+      "qty": 12,
+      "currency": "USD",
+      "cost_eur": 566.27,
+      "last_price": 41.58
+    },
+    {
+      "name": "Tuya",
+      "ticker": "NYSE:TUYA",
+      "account": "Banca",
+      "qty": 100,
+      "currency": "USD",
+      "cost_eur": 244.41,
+      "last_price": 1.48
+    },
+    {
+      "name": "Rigetti Computing",
+      "ticker": "NASDAQ:RGTI",
+      "account": "Banca",
+      "qty": 5,
+      "currency": "USD",
+      "cost_eur": 212.99,
+      "last_price": 12.03
+    },
+    {
+      "name": "BigBear.ai",
+      "ticker": "NYSE:BBAI",
+      "account": "Banca",
+      "qty": 20,
+      "currency": "USD",
+      "cost_eur": 136.74,
+      "last_price": 2.03
+    },
+    {
+      "name": "Amkor Technology",
+      "ticker": "NASDAQ:AMKR",
+      "account": "Boursobank",
+      "qty": 5,
+      "currency": "USD",
+      "cost_eur": 245.2,
+      "last_price": 54.14
+    },
+    {
+      "name": "Qualcomm",
+      "ticker": "NASDAQ:QCOM",
+      "account": "Trade Republic",
+      "qty": 24.621445,
+      "currency": "USD",
+      "cost_eur": 3720.79,
+      "last_price": 163.25
+    },
+    {
+      "name": "Vanguard FTSE High Div Yield",
+      "ticker": "AMS:VHYL",
+      "account": "Trade Republic",
+      "qty": 6.201165,
+      "currency": "EUR",
+      "cost_eur": 524.18,
+      "last_price": 84.53
+    },
+    {
+      "name": "Broadcom",
+      "ticker": "NASDAQ:AVGO",
+      "account": "Trade Republic",
+      "qty": 14.315253,
+      "currency": "USD",
+      "cost_eur": 4364.72,
+      "last_price": 329.38
+    },
+    {
+      "name": "Vanguard FTSE All-World Acc",
+      "ticker": "AMS:VWCE",
+      "account": "Trade Republic",
+      "qty": 13.830088,
+      "currency": "EUR",
+      "cost_eur": 2344.2,
+      "last_price": 169.5
+    },
+    {
+      "name": "Vanguard EM Gov Bond Dist",
+      "ticker": "AMS:VEMT",
+      "account": "Trade Republic",
+      "qty": 164.007241,
+      "currency": "EUR",
+      "cost_eur": 6251.3,
+      "last_price": 38.12
+    },
+    {
+      "name": "WisdomTree Copper",
+      "ticker": "DA_VERIFICARE",
+      "account": "Trade Republic",
+      "qty": 1.940052,
+      "currency": "EUR",
+      "cost_eur": 84.13,
+      "last_price": 43.36
+    },
+    {
+      "name": "ASE Technology",
+      "ticker": "NYSE:ASX",
+      "account": "Trade Republic",
+      "qty": 60.708033,
+      "currency": "USD",
+      "cost_eur": 1918.37,
+      "last_price": 34.14
+    },
+    {
+      "name": "Amundi PEA EM ESG",
+      "ticker": "EPA:PAEEM",
+      "account": "Boursobank PEA",
+      "qty": 4,
+      "currency": "EUR",
+      "cost_eur": 116.22,
+      "last_price": 36.585
+    },
+    {
+      "name": "Amundi PEA MSCI Europe",
+      "ticker": "EPA:PCEU",
+      "account": "Boursobank PEA",
+      "qty": 3,
+      "currency": "EUR",
+      "cost_eur": 104.43,
+      "last_price": 39.19
+    },
+    {
+      "name": "iShares MSCI World PEA",
+      "ticker": "EPA:WPEA",
+      "account": "Boursobank PEA",
+      "qty": 130,
+      "currency": "EUR",
+      "cost_eur": 913.9,
+      "last_price": 7.08
+    }
+  ]
+}

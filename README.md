@@ -8,6 +8,13 @@ Sito statico (GitHub Pages friendly) con:
 ## Dati
 Modifica `data.json` manualmente.
 
+## Portafoglio (scheda "Portafoglio" e "Live")
+- `holdings.json`: posizioni (ticker, conto, quantità, valuta, valore di carico in €, prezzo di riserva).
+- Google Sheet, scheda `Prezzi`: colonne `Ticker | Prezzo | Chiusura ieri` con `GOOGLEFINANCE`, nella valuta originale.
+  Includere la riga `CURRENCY:USDEUR` per il cambio. Il foglio deve essere condiviso "chiunque abbia il link".
+- Il sito converte in €, calcola valore, utile, P/L del giorno e quota fondo (`fund_share`).
+  Se un ticker non è nel foglio usa `last_price`.
+
 ## Local demo
 ```bash
 python -m http.server 8080

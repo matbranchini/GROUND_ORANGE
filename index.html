@@ -18,6 +18,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="dashboard">Dashboard</button>
       <button class="tab" data-tab="live">Live</button>
+      <button class="tab" data-tab="portfolio">Portafoglio</button>
       <button class="tab" data-tab="investors">Investitori</button>
       <button class="tab" data-tab="performance">Performance</button>
     </nav>
@@ -131,8 +132,60 @@
         </div>
       </div>
       <div class="card live-info-card">
-        <p class="muted">🔄 Dati live da Google Sheets con prezzi Google Finance.</p>
+        <p class="muted">🔄 Valore quota fondo calcolato da <code>holdings.json</code> con i prezzi della scheda Google Sheets <code>Prezzi</code>.</p>
         <button id="refresh-live-btn" class="btn-refresh">🔄 Aggiorna</button>
+      </div>
+    </section>
+
+    <section id="portfolio" class="panel">
+      <div class="kpi-grid">
+        <div class="kpi kpi-live">
+          <div class="kpi-label">💼 Valore portafoglio</div>
+          <div class="kpi-value" id="pf-value">—</div>
+          <div class="kpi-sub" id="pf-fund">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">📥 Valore di carico</div>
+          <div class="kpi-value" id="pf-cost">—</div>
+        </div>
+        <div class="kpi kpi-perf">
+          <div class="kpi-label">📈 Utile / Perdita</div>
+          <div class="kpi-value" id="pf-gain">—</div>
+          <div class="kpi-sub" id="pf-gain-pct">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">📊 P/L oggi</div>
+          <div class="kpi-value" id="pf-daily">—</div>
+          <div class="kpi-sub" id="pf-daily-pct">—</div>
+        </div>
+      </div>
+
+      <div class="card live-info-card">
+        <p class="muted" id="pf-status"></p>
+        <button id="refresh-pf-btn" class="btn-refresh">🔄 Aggiorna</button>
+      </div>
+
+      <div class="card pf-private" hidden>
+        <div class="card-header">
+          <h2>Posizioni</h2>
+          <div class="chart-filters" id="pf-mode-filters">
+            <button class="filter-btn active" data-mode="pct">Variazione %</button>
+            <button class="filter-btn" data-mode="eur">Utile €</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="tablePortfolio">
+            <thead><tr>
+              <th>Titolo</th><th>Prezzo €</th><th>Valore €</th><th class="pf-mode-toggle">Totale</th><th class="pf-mode-toggle">Oggi</th><th>Quantità</th><th>Prezzo medio €</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card pf-private" hidden>
+        <h2>Ripartizione per conto</h2>
+        <div class="chart-container"><canvas id="chartAccounts"></canvas></div>
       </div>
     </section>
 

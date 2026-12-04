@@ -78,3 +78,6 @@ button.secondary{background:transparent}
 .positive{color:#4ade80}
 .negative{color:#f87171}
 #tableLive{min-width:600px}
+#tablePortfolio .pf-mode-toggle{cursor:pointer;text-decoration:underline dotted}
+#tablePortfolio td .muted{font-size:11px;margin-top:2px}
+#tablePortfolio td:first-child{white-space:normal;min-width:180px}

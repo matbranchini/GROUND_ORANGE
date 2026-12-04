@@ -39,82 +39,139 @@ function parseNumber(cellValue) {
   return isNaN(num) ? null : num;
 }
 
-async function fetchGoogleSheetLiveData() {
+// Scheda del foglio Google con solo Ticker | Prezzo | Chiusura ieri (valuta originale)
+const PRICES_SHEET = 'Prezzi';
+const FX_TICKER = 'CURRENCY:USDEUR';
+
+async function fetchSheetPrices() {
   try {
-    // Usa l'URL pubblico "Publish to web" che supporta CORS
-    // Formato: https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv
-    // Fallback: usa gviz/tq che funziona meglio con CORS
-    const sheetUrl = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv`;
-    const res = await fetch(sheetUrl, { mode: 'cors' });
+    const url = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(PRICES_SHEET)}`;
+    const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const csv = await res.text();
-    
-    // Parsa CSV - split per righe
-    const lines = csv.split('\n');
-    
-    // Riga 30 = indice 29 (0-based)
-    const targetRow = 29;
-    if (lines.length <= targetRow) {
-      console.error('Riga 30 non trovata, righe totali:', lines.length);
-      return null;
+    const lines = (await res.text()).split('\n').filter(l => l.trim());
+    const prices = {};
+    for (const line of lines.slice(1)) {
+      const [ticker, price, prev] = parseCSVRow(line);
+      if (ticker) prices[ticker.toUpperCase()] = { price: parseNumber(price), prev: parseNumber(prev) };
     }
-    
-    const cells = parseCSVRow(lines[targetRow]);
-    
-    // I30 = indice 8 (Valore di Mercato LIVE)
-    // K30 = indice 10 (Performance giornaliera in euro)
-    const marketValue = parseNumber(cells[8]);     // I30
-    const dailyPerfEur = parseNumber(cells[10]);   // K30
-    
-    console.log('Riga 30:', lines[targetRow]);
-    console.log('I30 (index 8):', cells[8], '→', marketValue);
-    console.log('K30 (index 10):', cells[10], '→', dailyPerfEur);
-    
-    return { marketValue, dailyPerfPct: dailyPerfEur };
-  } catch(e) {
-    console.error('Errore fetch Google Sheet:', e);
+    return prices;
+  } catch (e) {
+    console.error('Errore lettura prezzi Google Sheet:', e);
     return null;
   }
 }
 
-async function renderLive(contribCum) {
-  document.getElementById('kpi-live-total').textContent = 'Caricamento...';
-  
-  const data = await fetchGoogleSheetLiveData();
-  
-  // Contribuzioni Totali (dal data.json)
-  document.getElementById('kpi-live-contrib').textContent = fmtE(contribCum);
-  
-  if (data && data.marketValue) {
-    // Valore di Mercato LIVE (I30)
-    document.getElementById('kpi-live-total').textContent = fmtE(data.marketValue);
-    
-    // Performance LIVE TOTALE = (marketValue / contribCum) - 1
-    if (contribCum && contribCum > 0) {
-      const perfTotalPct = (data.marketValue / contribCum) - 1;
-      const perfTotalEur = data.marketValue - contribCum;
-      document.getElementById('kpi-live-perf').textContent = fmtP(perfTotalPct);
-      document.getElementById('kpi-live-perf-eur').textContent = fmtE(perfTotalEur);
-    }
-    
-    // Performance LIVE Giornaliera (K30 = ammontare in €, calcola % su I30)
-    if (data.dailyPerfPct !== null && data.marketValue) {
-      // K30 è l'ammontare in euro della performance giornaliera
-      const dailyPerfEur = data.dailyPerfPct; // K30 è già in euro
-      // Calcola percentuale: (K30 / I30) * 100
-      const dailyPerfPct = (dailyPerfEur / data.marketValue);
-      
-      document.getElementById('kpi-live-daily').textContent = fmtP(dailyPerfPct);
-      document.getElementById('kpi-live-daily-eur').textContent = fmtE(dailyPerfEur);
-    }
-    
-    const now = new Date();
-    document.getElementById('kpi-live-time').textContent = now.toLocaleString('it-IT');
-  } else {
-    // Fallback ai dati dell'ultimo snapshot
-    document.getElementById('kpi-live-total').textContent = 'Dati non disponibili';
-    document.getElementById('kpi-live-total').style.fontSize = '16px';
+function computePortfolio(cfg, prices) {
+  const fx = prices?.[FX_TICKER]?.price || cfg.usd_eur_fallback;
+  const rows = cfg.holdings.map(h => {
+    const p = prices?.[String(h.ticker).toUpperCase()];
+    const live = p != null && p.price != null;
+    const rate = h.currency === 'EUR' ? 1 : fx;
+    const priceEur = (live ? p.price : h.last_price) * rate;
+    const value = h.qty * priceEur;
+    const gain = value - h.cost_eur;
+    const daily = live && p.prev != null ? (p.price - p.prev) * h.qty * rate : 0;
+    return { ...h, live, priceEur, avgEur: h.cost_eur / h.qty, value, gain, gainPct: h.cost_eur ? gain / h.cost_eur : 0, daily };
+  }).sort((a, b) => b.value - a.value);
+  const sum = k => rows.reduce((t, r) => t + r[k], 0);
+  const value = sum('value'), cost = sum('cost_eur'), daily = sum('daily');
+  const share = Number(cfg.fund_share || 1);
+  return { rows, value, cost, gain: value - cost, daily, share, fundValue: value * share, fundDaily: daily * share, liveCount: rows.filter(r => r.live).length };
+}
+
+let holdingsCfg = null;
+async function loadPortfolio() {
+  holdingsCfg ??= await fetch('holdings.json').then(r => r.json());
+  const prices = await fetchSheetPrices();
+  return computePortfolio(holdingsCfg, prices);
+}
+
+const signClass = v => v > 0 ? 'positive' : v < 0 ? 'negative' : '';
+const isPrivateView = () => new URLSearchParams(location.search).has('mb');
+let chartAccounts;
+// Colonne "Totale" e "Oggi" della tabella posizioni: variazione % (default) oppure utile in €
+let pfMode = 'pct';
+let pfRows = [];
+
+function renderPositionsTable(rows = pfRows) {
+  pfRows = rows;
+  const fmt = (eur, pct) => pfMode === 'pct' ? fmtP(pct) : fmtE(eur);
+  const tbody = document.querySelector('#tablePortfolio tbody');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const prev = r.value - r.daily;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.name}${r.live ? '' : ' *'}<div class="muted">${r.account} · ${r.ticker}</div></td>`
+      + `<td>${fmtE(r.priceEur)}</td><td>${fmtE(r.value)}</td><td class="${signClass(r.gain)}">${fmt(r.gain, r.gainPct)}</td>`
+      + `<td class="${signClass(r.daily)}">${fmt(r.daily, prev ? r.daily / prev : 0)}</td>`
+      + `<td>${r.qty.toLocaleString('it-IT', { maximumFractionDigits: 6 })}</td><td>${fmtE(r.avgEur)}</td>`;
+    tbody.appendChild(tr);
   }
+}
+
+function setPositionsMode(mode) {
+  pfMode = mode;
+  document.querySelectorAll('#pf-mode-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  renderPositionsTable();
+}
+
+function initPositionsMode() {
+  document.querySelectorAll('#pf-mode-filters .filter-btn').forEach(b => b.addEventListener('click', () => setPositionsMode(b.dataset.mode)));
+  document.querySelectorAll('#tablePortfolio .pf-mode-toggle').forEach(th => th.addEventListener('click', () => setPositionsMode(pfMode === 'pct' ? 'eur' : 'pct')));
+}
+
+function renderPortfolio(pf) {
+  const set = (id, txt, v) => { const el = document.getElementById(id); el.textContent = txt; el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + (v != null ? ' ' + signClass(v) : ''); };
+  // Vista pubblica: totali già moltiplicati per la quota fondo; con ?mb i totali reali
+  const full = isPrivateView();
+  const k = full ? 1 : pf.share;
+  set('pf-value', fmtE(pf.value * k));
+  set('pf-fund', full ? `Quota fondo (${fmtP(pf.share)}): ${fmtE(pf.fundValue)}` : `Quota fondo (${fmtP(pf.share)})`);
+  set('pf-cost', fmtE(pf.cost * k));
+  set('pf-gain', fmtE(pf.gain * k), pf.gain);
+  set('pf-gain-pct', fmtP(pf.cost ? pf.gain / pf.cost : 0), pf.gain);
+  set('pf-daily', fmtE(pf.daily * k), pf.daily);
+  set('pf-daily-pct', fmtP(pf.value - pf.daily ? pf.daily / (pf.value - pf.daily) : 0), pf.daily);
+  document.getElementById('pf-status').textContent =
+    `Prezzi live: ${pf.liveCount}/${pf.rows.length} titoli · aggiornato ${new Date().toLocaleString('it-IT')}` +
+    (full && pf.liveCount < pf.rows.length ? ' · * = prezzo di riserva (ticker non trovato nel foglio)' : '');
+
+  renderPositionsTable(pf.rows);
+
+  const byAccount = new Map();
+  for (const r of pf.rows) byAccount.set(r.account, (byAccount.get(r.account) || 0) + r.value);
+  chartAccounts?.destroy();
+  chartAccounts = new Chart(document.getElementById('chartAccounts'), {
+    type: 'doughnut',
+    data: { labels: [...byAccount.keys()], datasets: [{ data: [...byAccount.values()] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#e7eaf0' } } } }
+  });
+}
+
+async function refreshPortfolio(contribCum) {
+  document.getElementById('kpi-live-total').textContent = 'Caricamento...';
+  document.getElementById('pf-value').textContent = 'Caricamento...';
+  try {
+    const pf = await loadPortfolio();
+    renderPortfolio(pf);
+    renderLive(pf, contribCum);
+  } catch (e) {
+    console.error('Errore portafoglio:', e);
+    document.getElementById('kpi-live-total').textContent = 'Dati non disponibili';
+    document.getElementById('pf-value').textContent = 'Dati non disponibili';
+  }
+}
+
+function renderLive(pf, contribCum) {
+  document.getElementById('kpi-live-contrib').textContent = fmtE(contribCum);
+  document.getElementById('kpi-live-total').textContent = fmtE(pf.fundValue);
+  if (contribCum > 0) {
+    document.getElementById('kpi-live-perf').textContent = fmtP(pf.fundValue / contribCum - 1);
+    document.getElementById('kpi-live-perf-eur').textContent = fmtE(pf.fundValue - contribCum);
+  }
+  document.getElementById('kpi-live-daily').textContent = fmtP(pf.fundValue - pf.fundDaily ? pf.fundDaily / (pf.fundValue - pf.fundDaily) : 0);
+  document.getElementById('kpi-live-daily-eur').textContent = fmtE(pf.fundDaily);
+  document.getElementById('kpi-live-time').textContent = new Date().toLocaleString('it-IT');
 }
 
 function loadOverrides(){
@@ -426,6 +483,7 @@ function wireForms(getData){
 (async function(){
   initTabs();
   initChartFilters();
+  initPositionsMode();
   const base=await fetch('data.json').then(r=>r.json());
   const getData=(reset=false)=> mergeData(base, reset?{transactions:[],market_snapshots:[]}:loadOverrides());
   const data=getData();
@@ -433,19 +491,23 @@ function wireForms(getData){
   wireForms(getData);
   renderAll(data);
   
-  // Live tab - get contrib_cum from last snapshot
+  // Dettaglio posizioni visibile solo aprendo il sito con ?mb (es. .../index.html?mb)
+  if (isPrivateView()) {
+    document.querySelectorAll('.pf-private').forEach(el => el.hidden = false);
+  }
+  // Live + Portafoglio: contrib_cum dall'ultimo snapshot
   const perf = perfDerived(data.market_snapshots);
   const contribCum = perf.length ? perf[perf.length-1].contrib_cum : 0;
   
-  // Refresh button
-  document.getElementById('refresh-live-btn')?.addEventListener('click', () => renderLive(contribCum));
+  let loaded = false;
+  const refresh = () => { loaded = true; return refreshPortfolio(contribCum); };
+  document.getElementById('refresh-live-btn')?.addEventListener('click', refresh);
+  document.getElementById('refresh-pf-btn')?.addEventListener('click', refresh);
   
-  // Auto-load when switching to Live tab
+  // Carica al primo accesso alle schede Live o Portafoglio
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.tab === 'live') {
-        renderLive(contribCum);
-      }
+      if (btn.dataset.tab === 'live' || (btn.dataset.tab === 'portfolio' && !loaded)) refresh();
     });
   });
 })();
