@@ -22,3 +22,6 @@ python -m http.server 8080
 
 ## GitHub Pages
 Settings → Pages → Deploy from branch → root.
+
+Dopo ogni modifica a `app.js` o `styles.css`, aumenta il parametro `?v=` nei link di `index.html`,
+altrimenti i browser (soprattutto da telefono) continuano a usare la versione vecchia in cache.
