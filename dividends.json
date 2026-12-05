@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "items": {
     "BIT:PST": {
       "yahoo": "PST.MI",
@@ -183,9 +183,9 @@
       "ex_date": "2026-12-04",
       "pay_date": "2026-12-24",
       "last_amount": 0.14,
-      "last_date": "2026-09-04",
-      "ttm_amount": 0.42,
-      "payments_per_year": 3,
+      "last_date": "2026-12-04",
+      "ttm_amount": 0.56,
+      "payments_per_year": 4,
       "history": [
         [
           "2026-03-04",
@@ -198,8 +198,13 @@
         [
           "2026-09-04",
           0.14
+        ],
+        [
+          "2026-12-04",
+          0.14
         ]
-      ]
+      ],
+      "ex_date_estimated": "2027-03-05"
     },
     "NASDAQ:OUST": {
       "yahoo": "OUST",
@@ -285,13 +290,9 @@
       "pay_date": "2026-12-17",
       "last_amount": 0.92,
       "last_date": "2026-12-03",
-      "ttm_amount": 4.54,
-      "payments_per_year": 5,
+      "ttm_amount": 3.65,
+      "payments_per_year": 4,
       "history": [
-        [
-          "2025-12-04",
-          0.89
-        ],
         [
           "2026-03-05",
           0.89
@@ -309,7 +310,7 @@
           0.92
         ]
       ],
-      "ex_date_estimated": "2027-02-14"
+      "ex_date_estimated": "2027-03-04"
     },
     "AMS:VHYL": {
       "yahoo": "VHYL.AS",
