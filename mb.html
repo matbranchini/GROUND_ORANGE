@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-10" />
+  <link rel="stylesheet" href="styles.css?v=20261207-11" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body data-page="mb">
@@ -30,7 +30,6 @@
           <div class="kpi-label">💼 Valore portafoglio</div>
           <div class="kpi-value" id="pf-value">—</div>
           <div class="kpi-sub" id="pf-split">—</div>
-          <div class="kpi-sub" id="pf-fund">—</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">📥 Valore di carico</div>
@@ -52,10 +51,14 @@
         <div class="card-header">
           <h2>Andamento <span id="hist-chg" class="hist-chg"></span></h2>
           <div class="chart-filters" id="hist-filters">
-            <button class="filter-btn" data-range="30">1M</button>
-            <button class="filter-btn" data-range="182">6M</button>
-            <button class="filter-btn" data-range="365">1A</button>
-            <button class="filter-btn active" data-range="0">MAX</button>
+            <button class="filter-btn" data-range="1D">1D</button>
+            <button class="filter-btn" data-range="5D">5D</button>
+            <button class="filter-btn" data-range="1M">1M</button>
+            <button class="filter-btn" data-range="6M">6M</button>
+            <button class="filter-btn" data-range="YTD">YTD</button>
+            <button class="filter-btn" data-range="1Y">1Y</button>
+            <button class="filter-btn" data-range="5Y">5Y</button>
+            <button class="filter-btn active" data-range="MAX">MAX</button>
           </div>
         </div>
         <div class="chart-container"><canvas id="chartHistory"></canvas></div>
@@ -165,7 +168,19 @@
       </div>
 
       <div class="card">
-        <h2>Rendimento cumulato (TWR)</h2>
+        <div class="card-header">
+          <h2>Rendimento cumulato (TWR) <span id="an-chg" class="hist-chg"></span></h2>
+          <div class="chart-filters" id="an-filters">
+            <button class="filter-btn" data-range="1D">1D</button>
+            <button class="filter-btn" data-range="5D">5D</button>
+            <button class="filter-btn" data-range="1M">1M</button>
+            <button class="filter-btn" data-range="6M">6M</button>
+            <button class="filter-btn" data-range="YTD">YTD</button>
+            <button class="filter-btn" data-range="1Y">1Y</button>
+            <button class="filter-btn" data-range="5Y">5Y</button>
+            <button class="filter-btn active" data-range="MAX">MAX</button>
+          </div>
+        </div>
         <div class="chart-container"><canvas id="chartAnalysis"></canvas></div>
       </div>
 
@@ -184,6 +199,6 @@
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-10"></script>
+  <script src="app.js?v=20261207-11"></script>
 </body>
 </html>

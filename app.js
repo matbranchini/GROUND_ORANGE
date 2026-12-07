@@ -103,10 +103,25 @@ let chartAccounts;
 
 // ---- Storico giornaliero (history.json, aggiornato ogni sera dalla GitHub Action) ----
 let historyData = null;
-let histRange = 0; // giorni; 0 = MAX
+let histRange = 'MAX'; // mb.html: 1D 5D 1M 6M YTD 1Y 5Y MAX; index.html: giorni ("30", "182", "365", "0" = MAX)
 let histCtx = null;
 let chartHist;
 const localToday = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD nel fuso locale
+const addMonths = (s, n) => { const d = new Date(s); d.setMonth(d.getMonth() + n); return d.toLocaleDateString('sv-SE'); };
+
+// Punti {d: 'YYYY-MM-DD', ...} ordinati: restituisce quelli del periodo scelto.
+// 1D/5D = ultime 1/5 sedute; per gli altri periodi il primo punto è l'ultimo prima dell'inizio (base del confronto).
+function rangeFilter(points, range) {
+  if (!points.length || range === 'MAX' || range === '0') return points;
+  if (range === '1D') return points.slice(-2);
+  if (range === '5D') return points.slice(-6);
+  const today = localToday();
+  if (/^\d+$/.test(range)) return points.filter(p => p.d >= addDays(today, -Number(range)));
+  const cutoff = { '1M': addMonths(today, -1), '6M': addMonths(today, -6), '1Y': addMonths(today, -12), '5Y': addMonths(today, -60), YTD: today.slice(0, 4) + '-01-01' }[range];
+  const i = points.findIndex(p => p.d >= cutoff);
+  if (i < 0) return points.slice(-1);
+  return points.slice(Math.max(0, i - 1));
+}
 
 async function loadHistory() {
   historyData ??= await fetch('history.json', { cache: 'no-store' })
@@ -124,15 +139,17 @@ function renderHistory() {
     .concat([{ d: today, v: pf.invested, c: pf.cost }]);
   const span = daysBetween(all[0].d, today);
 
-  // Mostra solo i periodi per cui c'è abbastanza storico
-  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => {
-    const r = Number(b.dataset.range);
-    b.hidden = r > 0 && span < r;
-  });
-  if (histRange > 0 && span < histRange) histRange = 0;
-  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.range) === histRange));
+  // index.html (periodi in giorni): mostra solo i periodi per cui c'è abbastanza storico
+  if (!isPrivateView()) {
+    document.querySelectorAll('#hist-filters .filter-btn').forEach(b => {
+      const r = Number(b.dataset.range);
+      b.hidden = r > 0 && span < r;
+    });
+    if (Number(histRange) > 0 && span < Number(histRange)) histRange = '0';
+  }
+  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.range === histRange));
 
-  const pts = histRange > 0 ? all.filter(i => i.d >= addDays(today, -histRange)) : all;
+  const pts = rangeFilter(all, histRange);
   const first = pts[0], last = pts[pts.length - 1];
   const chg = (last.v - first.v) * k;
   const chgEl = document.getElementById('hist-chg');
@@ -166,8 +183,9 @@ function renderHistory() {
 }
 
 function initHistoryFilters() {
+  if (!isPrivateView()) histRange = '0';
   document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
-    histRange = Number(b.dataset.range);
+    histRange = b.dataset.range;
     renderHistory();
   }));
 }
@@ -234,8 +252,8 @@ function renderPortfolio(pf) {
   const k = full ? 1 : pf.share;
   // Pagina pubblica: solo titoli × quota fondo. mb: totale (titoli + liquidità) con il dettaglio
   set('pf-value', fmtE(full ? pf.value : pf.invested * k));
-  set('pf-fund', full ? `Quota fondo (${fmtP(pf.share)}): ${fmtE(pf.fundValue)}` : `Quota fondo (${fmtP(pf.share)})`);
   if (full) set('pf-split', `Investito ${fmtE(pf.invested)} · Liquidità ${fmtE(pf.cash)}`);
+  else set('pf-fund', `Quota fondo (${fmtP(pf.share)})`);
   set('pf-cost', fmtE(pf.cost * k));
   set('pf-gain', fmtE(pf.gain * k), pf.gain);
   set('pf-gain-pct', fmtP(pf.cost ? pf.gain / pf.cost : 0), pf.gain);
@@ -744,14 +762,41 @@ async function renderAnalysis() {
     `Compravendite, dividendi, tasse e commissioni non sono movimenti: fanno parte del rendimento. ` +
     `TWR = rendimento degli investimenti senza l'effetto dei movimenti; IRR = rendimento annuo dei soldi, tenendo conto di quando sono entrati.`;
 
+  analysisCache = { r, name };
+  renderAnalysisChart();
+}
+
+// Grafico TWR cumulato nel periodo scelto: entrambe le linee ripartono da 0% all'inizio del periodo
+let anRange = 'MAX';
+let analysisCache = null;
+
+function renderAnalysisChart() {
+  if (!analysisCache) return;
+  const { r, name } = analysisCache;
+  document.querySelectorAll('#an-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.range === anRange));
+  const pts = rangeFilter(r.series, anRange);
+  const b0 = pts[0];
+  const rebase = (v, v0) => (v == null || v0 == null ? null : ((1 + v) / (1 + v0) - 1) * 100);
+  const you = pts.map(x => rebase(x.twr, b0.twr));
+  const idx = pts.map(x => rebase(x.bench, b0.bench));
+  const chgEl = document.getElementById('an-chg');
+  if (pts.length > 1) {
+    const y = you[you.length - 1], b = idx[idx.length - 1];
+    const f = v => `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')}%`;
+    chgEl.textContent = `Tu ${f(y)} · All-World ${b == null ? 'n.d.' : f(b)}`;
+    chgEl.className = 'hist-chg ' + signClass(b == null ? y : y - b);
+  } else {
+    chgEl.textContent = '';
+  }
+
   chartAnalysis?.destroy();
   chartAnalysis = new Chart(document.getElementById('chartAnalysis'), {
     type: 'line',
     data: {
-      labels: r.series.map(x => fmtD(x.d).slice(0, 5)),
+      labels: pts.map(x => fmtD(x.d).slice(0, 5)),
       datasets: [
-        { label: 'Tu (TWR)', data: r.series.map(x => x.twr * 100), borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: r.series.length > 40 ? 0 : 3, tension: 0.2 },
-        { label: name, data: r.series.map(x => (x.bench == null ? null : x.bench * 100)), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: r.series.length > 40 ? 0 : 3, tension: 0.2 }
+        { label: 'Tu (TWR)', data: you, borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: pts.length > 40 ? 0 : 3, tension: 0.2 },
+        { label: name, data: idx, borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: pts.length > 40 ? 0 : 3, tension: 0.2 }
       ]
     },
     options: {
@@ -760,6 +805,13 @@ async function renderAnalysis() {
       scales: { y: { ticks: { color: '#9aa4b2', callback: v => v + '%' }, grid: { color: '#243046' } }, x: { ticks: { color: '#9aa4b2', maxTicksLimit: 10 }, grid: { display: false } } }
     }
   });
+}
+
+function initAnalysisFilters() {
+  document.querySelectorAll('#an-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
+    anRange = b.dataset.range;
+    renderAnalysisChart();
+  }));
 }
 
 // ---- Dividendi incassati per anno (dal file Excel, patrimonio.json) + stima prossimi 12 mesi ----
@@ -928,6 +980,7 @@ function wireForms(getData){
   if (isPrivateView()) {
     // mb.html: Portafoglio (aperto all'avvio), Dividendi, Analisi (tu vs FTSE All-World)
     initPositionsMode();
+    initAnalysisFilters();
     benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
     refresh();
     document.querySelectorAll('.tab').forEach(btn => {
