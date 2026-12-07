@@ -103,7 +103,7 @@ let chartAccounts;
 
 // ---- Storico giornaliero (history.json, aggiornato ogni sera dalla GitHub Action) ----
 let historyData = null;
-let histRange = 'MAX'; // mb.html: 1D 5D 1M 6M YTD 1Y 5Y MAX; index.html: giorni ("30", "182", "365", "0" = MAX)
+let histRange = 'YTD'; // mb.html: 1D 5D 1M 6M YTD 1Y 5Y MAX (default YTD); index.html: giorni ("30", "182", "365", "0" = MAX)
 let histCtx = null;
 let chartHist;
 const localToday = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD nel fuso locale
@@ -767,7 +767,7 @@ async function renderAnalysis() {
 }
 
 // Grafico TWR cumulato nel periodo scelto: entrambe le linee ripartono da 0% all'inizio del periodo
-let anRange = 'MAX';
+let anRange = 'YTD';
 let analysisCache = null;
 
 function renderAnalysisChart() {
