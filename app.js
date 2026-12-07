@@ -89,10 +89,9 @@ function computePortfolio(cfg, prices) {
 }
 
 let holdingsCfg = null;
-let lastPrices = null; // prezzi dell'ultimo caricamento, riusati per valutare le annate congelate
 async function loadPortfolio() {
   holdingsCfg ??= await fetch('holdings.json').then(r => r.json());
-  const prices = lastPrices = await fetchSheetPrices();
+  const prices = await fetchSheetPrices();
   return computePortfolio(holdingsCfg, prices);
 }
 
@@ -816,23 +815,15 @@ function initAnalysisFilters() {
 }
 
 // ---- Annate congelate (vintages.json + valori serali in history.json "go") ----
-// GOaa = portafoglio congelato all'ultima chiusura dell'anno aa: stesse quantità + dividendi netti maturati.
+// GOaa = portafoglio congelato all'ultima chiusura dell'anno aa: stesse quantità, prezzi Yahoo, liquidità fissa, niente dividendi.
 // L'anno dopo si confronta con il portafoglio reale (TWR, movimenti di analisi.json esclusi) e con l'All-World.
 let vintagesData = null;
 let vtSelected = null;
 let chartVintage;
 
 function computeVintage(name, v) {
-  const today = localToday();
-  const hist = historyData?.items || [];
-  // Valore congelato di oggi: stesse quantità ai prezzi live + dividendi già maturati
-  let frozenToday = null;
-  if (lastPrices && holdingsCfg) {
-    frozenToday = computePortfolio({ ...holdingsCfg, holdings: v.holdings }, lastPrices).value
-      + Object.values(v.dividends || {}).reduce((t, x) => t + x, 0);
-  }
-  const pts = hist.filter(i => i.d >= v.date && i.d < today && i.go?.[name] != null).map(i => ({ d: i.d, real: i.v, frozen: i.go[name] }));
-  if (lastPf && frozenToday != null && today > v.date) pts.push({ d: today, real: lastPf.value, frozen: frozenToday });
+  // Solo i valori serali calcolati dalla GitHub Action con i prezzi Yahoo (stessa fonte per ogni giorno)
+  const pts = (historyData?.items || []).filter(i => i.d >= v.date && i.go?.[name] != null).map(i => ({ d: i.d, real: i.v, frozen: i.go[name] }));
   if (!pts.length) return null;
   const moves = (analysisData?.movimenti || []).map(([d, a]) => ({ d, a: Number(a) }));
   const p0 = benchPrice(pts[0].d, false);
@@ -870,10 +861,15 @@ async function renderVintages() {
 
   const r = computeVintage(vtSelected, vintagesData[vtSelected]);
   const opsYear = Number(vintagesData[vtSelected].date.slice(0, 4)) + 1;
+  // Titoli dell'annata senza prezzo Yahoo recente (delisting, fusione, ticker da verificare): valgono l'ultimo prezzo noto
+  const vh = vintagesData[vtSelected].holdings || [];
+  const stale = Object.entries(vintagesData[vtSelected].stale || {})
+    .map(([t, d]) => `${vh.find(h => h.ticker === t)?.name || t} (dal ${fmtD(d)})`);
+  const staleNote = stale.length ? `<br><span class="muted">⚠️ Senza prezzo Yahoo, valore fermo all'ultimo prezzo noto: ${stale.join(', ')}.</span>` : '';
   if (!r || r.series.length < 2) {
     title.textContent = `${vtSelected}: le tue operazioni vs stare fermo`;
     card.className = 'card verdict-card';
-    el.innerHTML = `${vtSelected} congelato il <strong>${fmtD(vintagesData[vtSelected].date)}</strong>` + (r ? ` con <strong>${fmtE(r.start.frozen)}</strong>` : '') + `. I primi confronti dalla prossima chiusura.`;
+    el.innerHTML = `${vtSelected} congelato il <strong>${fmtD(vintagesData[vtSelected].date)}</strong>` + (r ? ` con <strong>${fmtE(r.start.frozen)}</strong>` : '') + `. I primi confronti dalla prossima chiusura.` + staleNote;
     document.getElementById('vt-chart-wrap').hidden = true;
     return;
   }
@@ -885,7 +881,7 @@ async function renderVintages() {
   const f = x => `${x >= 0 ? '+' : ''}${fmtP(x)}`;
   el.innerHTML = `Dal ${fmtD(r.date)} il portafoglio reale ha reso <strong>${f(r.last.real)}</strong> (TWR), ${vtSelected} fermo <strong>${f(r.last.frozen)}</strong>` +
     (r.last.bench != null ? `, l'All-World <strong>${f(r.last.bench)}</strong>` : '') + `. ` +
-    `Le tue operazioni valgono <strong>${gap >= 0 ? '+' : '−'}${fmtE(Math.abs(euros))}</strong> (${gap >= 0 ? '+' : '−'}${(Math.abs(gap) * 100).toFixed(2).replace('.', ',')} punti) rispetto a non toccare nulla.`;
+    `Le tue operazioni valgono <strong>${gap >= 0 ? '+' : '−'}${fmtE(Math.abs(euros))}</strong> (${gap >= 0 ? '+' : '−'}${(Math.abs(gap) * 100).toFixed(2).replace('.', ',')} punti) rispetto a non toccare nulla.` + staleNote;
 
   document.getElementById('vt-chart-wrap').hidden = false;
   chartVintage?.destroy();

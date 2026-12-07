@@ -34,8 +34,13 @@ Modifica `data.json` manualmente.
 ## Annate congelate GOaa (mb.html, scheda Analisi)
 - All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) in
   `vintages.json` come `GOaa` (es. GO26): stesse quantità per sempre. A mano: `python scripts/snapshot_history.py --freeze`.
-- Ogni sera l'annata matura i dividendi netti (stessi dati di `dividends.json`, tassa per conto, mai contati due volte)
-  e il suo valore finisce in `history.json` come `"go": {"GO26": 85123.45}`.
+- Ogni sera (GitHub Action) ogni titolo dell'annata si rivaluta con i prezzi di Yahoo Finance, indipendenti dal foglio
+  Google: valore al congelamento × variazione del prezzo (corretto per split) e, per i titoli in USD, del cambio.
+  Funziona anche per titoli poi venduti e tolti dal foglio. Liquidità fissa, dividendi non contati.
+  Il valore finisce in `history.json` come `"go": {"GO26": 85123.45}`.
+- Titoli senza prezzo Yahoo recente (delisting, fusione, ticker non riconosciuto) restano all'ultimo prezzo noto e
+  vengono segnalati sul sito. Per un ticker che Yahoo scrive diversamente, aggiungi `"yahoo": "SIMBOLO"` alla
+  posizione in `holdings.json` prima del congelamento.
 - Il sito confronta dal giorno del congelamento: portafoglio reale (TWR, movimenti di `analisi.json` esclusi),
   annata ferma e All-World. Differenza reale − fermo = valore aggiunto (o tolto) dalle tue operazioni.
 

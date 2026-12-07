@@ -7,7 +7,7 @@
     "Boursobank": 0.30,
     "Boursobank PEA": 0
   },
-  "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo. Ticker CASH = liquidità nel conto (qty = euro, vale sempre 1).",
+  "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo. Ticker CASH = liquidità nel conto (qty = euro, vale sempre 1). yahoo (facoltativo) = simbolo Yahoo Finance se diverso dalla conversione automatica del ticker, usato per le annate congelate.",
   "holdings": [
     {
       "name": "Poste Italiane",

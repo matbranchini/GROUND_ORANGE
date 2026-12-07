@@ -5,7 +5,8 @@ Usa gli stessi dati del sito: posizioni da holdings.json e prezzi dalla scheda "
 Eseguito ogni sera dalla GitHub Action .github/workflows/history.yml (o a mano: python scripts/snapshot_history.py).
 
 Annate: all'ultima seduta dell'anno il portafoglio (titoli + liquidità) viene congelato come GOaa (es. GO26).
-Da lì ogni sera si valuta con le stesse quantità e si sommano i dividendi netti che avrebbe incassato.
+Da lì ogni sera ogni titolo si rivaluta con i prezzi di Yahoo Finance (indipendenti dal foglio Google, quindi
+funziona anche per titoli venduti e tolti dal foglio); la liquidità resta fissa; i dividendi non si contano.
 Per crearne una a mano: python scripts/snapshot_history.py --freeze
 """
 import argparse
@@ -17,11 +18,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from fetch_dividends import to_yahoo
+
 ROOT = Path(__file__).resolve().parent.parent
 HOLDINGS = ROOT / "holdings.json"
 OUTPUT = ROOT / "history.json"
 VINTAGES = ROOT / "vintages.json"
-DIVIDENDS = ROOT / "dividends.json"
+YAHOO_FX = "USDEUR=X"
+# Prezzo Yahoo più vecchio di così rispetto a oggi = titolo senza quotazione (delisting, fusione...): segnalato sul sito
+STALE_DAYS = 7
 
 # Stessi valori di app.js (GOOGLE_SHEET_ID, PRICES_SHEET, FX_TICKER)
 SHEET_ID = "1-3VnoZFcq42JWV0uzHbrP-aFe5mr8UfWfXsd6WwgYKE"
@@ -88,32 +93,86 @@ def last_weekday_of_year(year: int) -> date:
     return d
 
 
-def freeze(cfg: dict, day: str) -> dict:
-    """Fotografia del portafoglio: stesse quantità per sempre, liquidità inclusa."""
-    keep = ("name", "ticker", "account", "qty", "currency", "cost_eur", "last_price")
-    return {"date": day, "holdings": [{k: h[k] for k in keep} for h in cfg["holdings"]], "dividends": {}}
-
-
-def accrue_dividends(vintage: dict, cfg: dict, prices: dict, today: str) -> None:
-    """Aggiunge all'annata i dividendi netti con stacco dopo la data di congelamento (una volta sola ciascuno)."""
-    if not DIVIDENDS.exists():
-        return
-    items = json.loads(DIVIDENDS.read_text(encoding="utf-8")).get("items", {})
+def freeze(cfg: dict, prices: dict, day: str) -> dict:
+    """Fotografia del portafoglio: valore in € di ogni posizione oggi (prezzi del foglio, come il sito)."""
     fx = (prices.get(FX_TICKER) or {}).get("price") or cfg["usd_eur_fallback"]
-    taxes = cfg.get("dividend_tax", {})
-    for h in vintage["holdings"]:
-        item = items.get(h["ticker"])
-        if not item or h["ticker"] == "CASH":
-            continue
-        cur = item.get("currency") or h["currency"]
-        rate = 1 if cur == "EUR" else fx if cur == "USD" else None
-        if rate is None:
-            continue
-        for ex_date, amount in item.get("history", []):
-            key = f"{h['ticker']}|{h['account']}|{ex_date}"
-            if vintage["date"] < ex_date <= today and key not in vintage["dividends"]:
-                net = h["qty"] * amount * rate * (1 - taxes.get(h["account"], 0.26))
-                vintage["dividends"][key] = round(net, 2)
+    out = []
+    for h in cfg["holdings"]:
+        row = {k: h[k] for k in ("name", "ticker", "account", "qty", "currency")}
+        if h["ticker"] == "CASH":
+            row["value_eur"] = round(h["qty"], 2)
+        else:
+            p = prices.get(h["ticker"].upper())
+            price = p["price"] if p and p["price"] is not None else h["last_price"]
+            row["value_eur"] = round(h["qty"] * price * (1 if h["currency"] == "EUR" else fx), 2)
+            row["yahoo"] = h.get("yahoo") or to_yahoo(h["ticker"])
+        out.append(row)
+    return {"date": day, "value": round(sum(r["value_eur"] for r in out), 2), "holdings": out}
+
+
+def yahoo_closes(symbols: set, start: str) -> dict:
+    """Chiusure giornaliere Yahoo (corrette per split, non per dividendi) da start a oggi: {simbolo: [(data, close)]}."""
+    import yfinance as yf
+    out = {}
+    for s in sorted(symbols):
+        try:
+            hist = yf.Ticker(s).history(start=start, interval="1d", auto_adjust=False)
+            out[s] = [(d.date().isoformat(), float(c)) for d, c in hist["Close"].items() if c == c and c > 0]
+        except Exception as e:  # un titolo senza dati non deve bloccare gli altri
+            print(f"Yahoo {s}: {e}")
+            out[s] = []
+    return out
+
+
+def close_at(series: list, day: str):
+    """Ultima chiusura fino a quel giorno compreso: (data, close) o None."""
+    last = None
+    for d, c in series:
+        if d > day:
+            break
+        last = (d, c)
+    return last
+
+
+def value_vintages(vintages: dict, today: str) -> dict:
+    """Valore di oggi di ogni annata: valore al congelamento × variazione Yahoo del prezzo (e del cambio per i titoli in USD).
+    La liquidità resta fissa. Se un titolo non ha più prezzi, vale l'ultima variazione nota e finisce in "stale"."""
+    if not vintages:
+        return {}
+    symbols = {h["yahoo"] for v in vintages.values() for h in v["holdings"] if h.get("yahoo")}
+    if any(h["currency"] == "USD" for v in vintages.values() for h in v["holdings"]):
+        symbols.add(YAHOO_FX)
+    first = min(v["date"] for v in vintages.values())
+    closes = yahoo_closes(symbols, (date.fromisoformat(first) - timedelta(days=10)).isoformat())
+    stale_limit = (date.fromisoformat(today) - timedelta(days=STALE_DAYS)).isoformat()
+
+    def change(symbol, base_day):
+        series = closes.get(symbol) or []
+        a, b = close_at(series, base_day), close_at(series, today)
+        if not a or not b or b[0] < stale_limit:
+            return None, (b[0] if b else None)
+        return b[1] / a[1], b[0]
+
+    go = {}
+    for name, v in sorted(vintages.items()):
+        fx_change = change(YAHOO_FX, v["date"])[0]
+        total, stale = 0.0, {}
+        for h in v["holdings"]:
+            if h["ticker"] == "CASH":
+                total += h["value_eur"]
+                continue
+            ratio, last_day = change(h["yahoo"], v["date"]) if h.get("yahoo") else (None, None)
+            if ratio is not None and h["currency"] == "USD":
+                ratio = ratio * fx_change if fx_change is not None else None
+            if ratio is None:
+                ratio = h.get("ratio", 1.0)  # ultima variazione nota (o valore del congelamento)
+                stale[h["ticker"]] = h.get("as_of") or last_day or v["date"]
+            else:
+                h["ratio"], h["as_of"] = round(ratio, 6), last_day
+            total += h["value_eur"] * ratio
+        v["stale"] = stale
+        go[name] = round(total, 2)
+    return go
 
 
 def main():
@@ -134,13 +193,9 @@ def main():
     vintages = json.loads(VINTAGES.read_text(encoding="utf-8")) if VINTAGES.exists() else {}
     name = f"GO{now.year % 100:02d}"
     if name not in vintages and (args.freeze or now == last_weekday_of_year(now.year)):
-        vintages[name] = freeze(cfg, today)
-        print(f"Creata annata {name} ({today})")
-    go = {}
-    for vname, v in sorted(vintages.items()):
-        accrue_dividends(v, cfg, prices, today)
-        s = compute({"holdings": v["holdings"], "usd_eur_fallback": cfg["usd_eur_fallback"]}, prices)
-        go[vname] = round(s["v"] + sum(v["dividends"].values()), 2)
+        vintages[name] = freeze(cfg, prices, today)
+        print(f"Creata annata {name} ({today}): {vintages[name]['value']} €")
+    go = value_vintages(vintages, today)
     if vintages:
         VINTAGES.write_text(json.dumps(vintages, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
