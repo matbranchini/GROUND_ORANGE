@@ -701,13 +701,10 @@ function renderCharts(perf) {
   renderDividendsChart(perf);
 }
 
-// ---- Rendimenti TWR / IRR e confronto con l'indice (scheda Performance) ----
+// ---- Rendimenti TWR / IRR e confronto con l'indice (mb.html, scheda Analisi) ----
 let benchData = null; // benchmark.json: { name, prices: [[date, close], ...] }
 let chartReturns, chartDivYears;
 let returnsCache = null;
-const monthlySnaps = perf => perf.filter(x => !x.period || x.period.length !== 4);
-// I versamenti del mese sono datati al giorno 1 (come le transazioni in data.json)
-const flowDate = s => s.date.slice(0, 8) + '01';
 
 // Prezzo dell'indice: ultimo disponibile fino a quella data (valutazione) o primo da quella data (acquisto)
 function benchPrice(date, onOrAfter) {
@@ -732,48 +729,56 @@ function xirr(flows) {
   return (lo + hi) / 2;
 }
 
-function computeReturns(perf) {
-  const snaps = monthlySnaps(perf);
-  if (snaps.length < 2) return null;
-  let prevA = 0, prevG = 0, twr = 1, units = 0;
-  const start = flowDate(snaps[0]);
-  const benchStart = benchPrice(start, true);
+// Analisi su patrimonio.json (My_future_is_now): dal 2023 il risparmio è registrato ogni mese e non ci sono
+// uscite straordinarie (2021 senza risparmi, 2022 ristrutturazione), quindi si parte da lì.
+const RETURNS_START_MONTH = '2023-01';
+
+function computeReturns(months) {
+  const i0 = months.findIndex(m => m.m >= RETURNS_START_MONTH);
+  if (i0 < 0 || months.length - i0 < 3) return null;
+  // Capitale iniziale = patrimonio a fine del primo mese; da lì i risparmi mensili sono i versamenti
+  const first = months[i0];
+  const start = first.m + '-28';
+  const V0 = first.real;
+  const benchStart = benchPrice(start, false);
+  let twr = 1, prevV = V0, A = V0, units = benchStart ? V0 / benchStart : 0;
+  const flows = [[start, -V0]];
   const series = [];
-  const flows = [];
-  for (const s of snaps) {
-    const A = Number(s.contrib_cum || 0), G = Number(s.market_value_gross || 0);
-    const cf = A - prevA;
-    // Rendimento del mese con il versamento entrato a inizio mese
-    const base = prevG + cf;
-    if (base > 0) twr *= G / base;
-    if (cf) flows.push([flowDate(s), -cf]);
-    // Simulazione: stesso versamento usato per comprare quote dell'ETF indice
-    const pBuy = benchPrice(flowDate(s), true), pNow = benchPrice(s.date, false);
+  for (const m of months.slice(i0 + 1)) {
+    const cf = m.saving || 0, V = m.real;
+    const flowDay = m.m + '-01', day = m.m + '-28';
+    // Rendimento del mese con il risparmio entrato a inizio mese
+    const base = prevV + cf;
+    if (base > 0) twr *= V / base;
+    if (cf) flows.push([flowDay, -cf]);
+    A += cf;
+    // Simulazione: stesso capitale iniziale e stessi risparmi investiti nell'ETF indice
+    const pBuy = benchPrice(flowDay, true), pNow = benchPrice(day, false);
     if (pBuy) units += cf / pBuy;
-    series.push({ date: s.date, twr: twr - 1, bench: benchStart && pNow ? pNow / benchStart - 1 : null, benchValue: pNow ? units * pNow : null, A, G });
-    prevA = A; prevG = G;
+    series.push({ date: day, twr: twr - 1, bench: benchStart && pNow ? pNow / benchStart - 1 : null, benchValue: pNow ? units * pNow : null, A, G: V });
+    prevV = V;
   }
   const last = series[series.length - 1];
   const years = daysBetween(start, last.date) / 365.25;
   const ann = cum => (cum == null ? null : Math.pow(1 + cum, 1 / years) - 1);
   return {
-    series, years, start, last,
+    series, years, start, last, V0,
     twr: last.twr, twrAnn: ann(last.twr),
     irr: xirr([...flows, [last.date, last.G]]),
     bench: last.bench, benchAnn: ann(last.bench), benchValue: last.benchValue,
-    // Rendimento che avrebbero avuto gli stessi versamenti investiti nell'indice
+    // Rendimento che avrebbero avuto gli stessi soldi investiti nell'indice
     benchIrr: last.benchValue ? xirr([...flows, [last.date, last.benchValue]]) : null
   };
 }
 
-// Giudizio in parole: confronta il TWR annuo del fondo con quello dell'indice
+// Giudizio in parole: confronta il TWR annuo del patrimonio con quello dell'indice
 function renderVerdict(r) {
   const card = document.getElementById('ret-verdict-card');
   const el = document.getElementById('ret-verdict');
   const title = document.getElementById('ret-verdict-title');
   if (!r || r.benchAnn == null) {
     title.textContent = 'Valutazione';
-    el.textContent = 'Storico dell\'indice non disponibile: valutazione non calcolabile.';
+    el.textContent = 'Dati del patrimonio o storico dell\'indice non disponibili: valutazione non calcolabile.';
     card.className = 'card verdict-card';
     return;
   }
@@ -788,31 +793,34 @@ function renderVerdict(r) {
   title.textContent = verdict;
   card.className = 'card verdict-card ' + cls;
   el.innerHTML =
-    `In ${years} anni il fondo ha reso <strong>${fmtP(r.twrAnn)} l'anno</strong> (TWR), contro <strong>${fmtP(r.benchAnn)}</strong> di un ETF MSCI World: ` +
+    `In ${years} anni (da ${fmtMonth(r.start.slice(0, 7))}) il patrimonio ha reso <strong>${fmtP(r.twrAnn)} l'anno</strong> (TWR, risparmi esclusi), contro <strong>${fmtP(r.benchAnn)}</strong> di un ETF MSCI World: ` +
     `<strong>${gap >= 0 ? '+' : '−'}${pts(gap)} l'anno</strong>. ` +
-    `Con gli stessi versamenti (${fmtE(r.last.A)}) investiti ogni mese nell'indice oggi avremmo <strong>${fmtE(r.benchValue)}</strong> invece di ${fmtE(r.last.G)}: ` +
-    `<strong>${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}</strong> per il fondo.` +
+    `Se il patrimonio di partenza (${fmtE(r.V0)}) e ogni risparmio mensile (${fmtE(r.last.A - r.V0)} in totale) fossero stati investiti nell'indice, oggi avremmo <strong>${fmtE(r.benchValue)}</strong> invece di ${fmtE(r.last.G)}: ` +
+    `<strong>${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}</strong> per il patrimonio.` +
     (r.irr != null && r.benchIrr != null
-      ? ` In termini di rendimento dei soldi versati (IRR): <strong>${fmtP(r.irr)}</strong> l'anno contro <strong>${fmtP(r.benchIrr)}</strong> dell'indice.`
+      ? ` In termini di rendimento dei soldi (IRR): <strong>${fmtP(r.irr)}</strong> l'anno contro <strong>${fmtP(r.benchIrr)}</strong> dell'indice.`
       : '');
 }
 
-function renderReturns(perf) {
-  const r = returnsCache = computeReturns(perf);
+async function renderReturns() {
+  try {
+    wealthData ??= await fetch('patrimonio.json', { cache: 'no-store' }).then(r => r.json());
+  } catch { wealthData = null; }
+  const r = returnsCache = wealthData ? computeReturns(wealthData.months) : null;
   renderVerdict(r);
   if (!r) return;
   const txt = (id, t, v) => { const el = document.getElementById(id); el.textContent = t; if (v !== undefined) el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + ' ' + signClass(v); };
-  const period = `dal ${fmtD(r.start)} al ${fmtD(r.last.date)}`;
+  const period = `da ${fmtMonth(r.start.slice(0, 7))} a ${fmtMonth(r.last.date.slice(0, 7))}`;
   txt('ret-twr', fmtP(r.twrAnn), r.twrAnn);
   txt('ret-twr-sub', `Totale ${fmtP(r.twr)} ${period}`);
   txt('ret-irr', r.irr == null ? '—' : fmtP(r.irr), r.irr);
-  txt('ret-irr-sub', `Versati ${fmtE(r.last.A)} → valore ${fmtE(r.last.G)}`);
+  txt('ret-irr-sub', `Partenza ${fmtE(r.V0)} + risparmi ${fmtE(r.last.A - r.V0)} → ${fmtE(r.last.G)}`);
   if (r.bench != null) {
     txt('ret-bench', fmtP(r.benchAnn), r.benchAnn);
     txt('ret-bench-sub', `Totale ${fmtP(r.bench)} nello stesso periodo`);
     const diff = r.last.G - r.benchValue;
     txt('ret-diff', `${diff >= 0 ? '+' : ''}${fmtE(diff)}`, diff);
-    txt('ret-diff-sub', `Fondo ${fmtE(r.last.G)} vs indice ${fmtE(r.benchValue)} (${diff >= 0 ? '+' : ''}${fmtP(r.benchValue ? r.last.G / r.benchValue - 1 : 0)})`);
+    txt('ret-diff-sub', `Patrimonio ${fmtE(r.last.G)} vs indice ${fmtE(r.benchValue)} (${diff >= 0 ? '+' : ''}${fmtP(r.benchValue ? r.last.G / r.benchValue - 1 : 0)})`);
     document.getElementById('ret-bench-name').textContent = benchData.name;
   } else {
     txt('ret-bench', 'n.d.'); txt('ret-bench-sub', 'Storico indice non disponibile');
@@ -823,9 +831,9 @@ function renderReturns(perf) {
   chartReturns = new Chart(document.getElementById('chartReturns'), {
     type: 'line',
     data: {
-      labels: r.series.map(x => fmtD(x.date).slice(3)),
+      labels: r.series.map(x => `${x.date.slice(5, 7)}/${x.date.slice(2, 4)}`),
       datasets: [
-        { label: 'Fondo (TWR)', data: r.series.map(x => x.twr * 100), borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: 0, tension: 0.2 },
+        { label: 'Patrimonio (TWR)', data: r.series.map(x => x.twr * 100), borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: 0, tension: 0.2 },
         { label: benchData?.name || 'MSCI World', data: r.series.map(x => (x.bench == null ? null : x.bench * 100)), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: 0, tension: 0.2 }
       ]
     },
@@ -1001,17 +1009,15 @@ function wireForms(getData){
   initHistoryFilters();
 
   if (isPrivateView()) {
-    // mb.html: Portafoglio (aperto all'avvio), Dividendi, Analisi (fondo vs MSCI World + patrimonio)
+    // mb.html: Portafoglio (aperto all'avvio), Dividendi, Analisi (patrimonio vs MSCI World + patrimonio)
     initPositionsMode();
     initWealthFilters();
     benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    fullPerfData = perf;
-    renderReturns(perf);
     refresh();
     document.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
-        if (btn.dataset.tab === 'analysis') { renderReturns(perf); renderWealth(); }
+        if (btn.dataset.tab === 'analysis') { renderReturns(); renderWealth(); }
       });
     });
     return;

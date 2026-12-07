@@ -22,9 +22,10 @@ Modifica `data.json` manualmente.
 - Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
 
 ## Rendimenti e confronto con l'indice (mb.html, scheda Analisi)
-- TWR e IRR (XIRR) calcolati dagli snapshot mensili di `data.json` (versamenti = variazione delle contribuzioni cumulate).
+- TWR e IRR (XIRR) del patrimonio calcolati da `patrimonio.json` (My_future_is_now) da gennaio 2023:
+  capitale iniziale = patrimonio di gennaio 2023, versamenti = colonna "risparmio" di ogni mese.
 - `scripts/fetch_benchmark.py` scarica lo storico dell'ETF MSCI World (SWDA.MI) in `benchmark.json`
-  (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi versamenti investiti nell'ETF.
+  (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi soldi investiti nell'ETF.
 
 ## Patrimonio (mb.html, scheda Analisi)
 - `scripts/export_patrimonio.py` legge dal file Excel personale (fogli anno 2020, 2021, …) solo la tabella mensile:
