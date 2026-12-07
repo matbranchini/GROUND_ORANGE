@@ -476,9 +476,9 @@ function renderValueChart(perf) {
     { label: 'Contribuzioni CUM (A)', data: filtered.map(x => x.contrib_cum), borderWidth: 2 },
     { label: 'Valore Mercato (G)', data: filtered.map(x => x.market_value_gross), borderWidth: 2 }
   ];
-  // Linea di confronto: gli stessi versamenti investiti ogni mese nell'ETF MSCI World
+  // Linea di confronto (solo vista ?mb): gli stessi versamenti investiti ogni mese nell'ETF MSCI World
   const benchByDate = new Map((returnsCache?.series || []).map(s => [s.date, s.benchValue]));
-  if (benchData && benchByDate.size) {
+  if (isPrivateView() && benchData && benchByDate.size) {
     datasets.push({ label: `Stessi versamenti in ${benchData.name}`, data: filtered.map(x => benchByDate.get(x.date) ?? null), borderWidth: 2, borderDash: [6, 4], borderColor: '#f59e0b', backgroundColor: '#f59e0b' });
   }
   chartValue?.destroy();
@@ -645,12 +645,46 @@ function computeReturns(perf) {
     series, years, start, last,
     twr: last.twr, twrAnn: ann(last.twr),
     irr: xirr([...flows, [last.date, last.G]]),
-    bench: last.bench, benchAnn: ann(last.bench), benchValue: last.benchValue
+    bench: last.bench, benchAnn: ann(last.bench), benchValue: last.benchValue,
+    // Rendimento che avrebbero avuto gli stessi versamenti investiti nell'indice
+    benchIrr: last.benchValue ? xirr([...flows, [last.date, last.benchValue]]) : null
   };
+}
+
+// Giudizio in parole: confronta il TWR annuo del fondo con quello dell'indice
+function renderVerdict(r) {
+  const card = document.getElementById('ret-verdict-card');
+  const el = document.getElementById('ret-verdict');
+  const title = document.getElementById('ret-verdict-title');
+  if (!r || r.benchAnn == null) {
+    title.textContent = 'Valutazione';
+    el.textContent = 'Storico dell\'indice non disponibile: valutazione non calcolabile.';
+    card.className = 'card verdict-card';
+    return;
+  }
+  const gap = r.twrAnn - r.benchAnn; // punti percentuali l'anno
+  const diff = r.last.G - r.benchValue;
+  const pts = v => `${Math.abs(v * 100).toFixed(1).replace('.', ',')} punti`;
+  const years = r.years.toFixed(1).replace('.', ',');
+  let verdict, cls;
+  if (gap > 0.01) { verdict = `✅ Abbiamo battuto il mercato`; cls = 'positive'; }
+  else if (gap >= -0.01) { verdict = `➖ Siamo in linea con il mercato`; cls = ''; }
+  else { verdict = `⚠️ Abbiamo sottoperformato il mercato`; cls = 'negative'; }
+  title.textContent = verdict;
+  card.className = 'card verdict-card ' + cls;
+  el.innerHTML =
+    `In ${years} anni il fondo ha reso <strong>${fmtP(r.twrAnn)} l'anno</strong> (TWR), contro <strong>${fmtP(r.benchAnn)}</strong> di un ETF MSCI World: ` +
+    `<strong>${gap >= 0 ? '+' : '−'}${pts(gap)} l'anno</strong>. ` +
+    `Con gli stessi versamenti (${fmtE(r.last.A)}) investiti ogni mese nell'indice oggi avremmo <strong>${fmtE(r.benchValue)}</strong> invece di ${fmtE(r.last.G)}: ` +
+    `<strong>${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}</strong> per il fondo.` +
+    (r.irr != null && r.benchIrr != null
+      ? ` In termini di rendimento dei soldi versati (IRR): <strong>${fmtP(r.irr)}</strong> l'anno contro <strong>${fmtP(r.benchIrr)}</strong> dell'indice.`
+      : '');
 }
 
 function renderReturns(perf) {
   const r = returnsCache = computeReturns(perf);
+  renderVerdict(r);
   if (!r) return;
   const txt = (id, t, v) => { const el = document.getElementById(id); el.textContent = t; if (v !== undefined) el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + ' ' + signClass(v); };
   const period = `dal ${fmtD(r.start)} al ${fmtD(r.last.date)}`;

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-2" />
+  <link rel="stylesheet" href="styles.css?v=20261207-3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -269,6 +269,12 @@
     </section>
 
     <section id="performance" class="panel">
+      <div class="pf-private" hidden>
+      <div class="card verdict-card" id="ret-verdict-card">
+        <h2 id="ret-verdict-title">Valutazione</h2>
+        <p id="ret-verdict"></p>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi kpi-perf">
           <div class="kpi-label">📐 Rendimento TWR (annuo)</div>
@@ -297,6 +303,7 @@
         <div class="chart-container"><canvas id="chartReturns"></canvas></div>
         <p class="muted">Rendimento TWR (time-weighted): misura solo l'andamento degli investimenti, togliendo l'effetto dei versamenti mensili. È il numero usato per confrontare i fondi. L'IRR invece misura quanto hanno reso i soldi versati, tenendo conto di quando sono entrati. Calcolati sugli snapshot di fine mese; si ipotizza che i versamenti entrino a inizio mese e che dividendi e plusvalenze restino investiti. Indice: <span id="ret-bench-name">ETF MSCI World</span>, prezzi Yahoo Finance aggiornati ogni notte.</p>
       </div>
+              </div>
 
       <div class="card">
         <h2>Tabella performance (A..I)</h2>
@@ -314,6 +321,6 @@
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-2"></script>
+  <script src="app.js?v=20261207-3"></script>
 </body>
 </html>
