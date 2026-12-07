@@ -337,6 +337,9 @@ async function renderDividends() {
     return;
   }
   const dv = computeDividends(holdingsCfg, dividendsData, lastPf);
+  // Storico per anno (quota fondo) con la stima dei prossimi 12 mesi riportata in quota fondo
+  divEstimateFund = dv.net * lastPf.share;
+  if (fullPerfData.length) renderDividendYears(fullPerfData);
   const txt = (id, t) => document.getElementById(id).textContent = t;
   txt('div-net', fmtE(dv.net));
   txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.value ? dv.net / lastPf.value : 0)} sul valore attuale`);
@@ -469,16 +472,19 @@ function renderValueChart(perf) {
   const monthlyOnly = perf.filter(x => !x.period || x.period.length !== 4);
   const filtered = filterByRange(monthlyOnly, currentFilters.value);
   const labels = filtered.map(x => x.date);
+  const datasets = [
+    { label: 'Contribuzioni CUM (A)', data: filtered.map(x => x.contrib_cum), borderWidth: 2 },
+    { label: 'Valore Mercato (G)', data: filtered.map(x => x.market_value_gross), borderWidth: 2 }
+  ];
+  // Linea di confronto: gli stessi versamenti investiti ogni mese nell'ETF MSCI World
+  const benchByDate = new Map((returnsCache?.series || []).map(s => [s.date, s.benchValue]));
+  if (benchData && benchByDate.size) {
+    datasets.push({ label: `Stessi versamenti in ${benchData.name}`, data: filtered.map(x => benchByDate.get(x.date) ?? null), borderWidth: 2, borderDash: [6, 4], borderColor: '#f59e0b', backgroundColor: '#f59e0b' });
+  }
   chartValue?.destroy();
   chartValue = new Chart(document.getElementById('chartValue'), {
     type: 'line',
-    data: {
-      labels,
-      datasets: [
-        { label: 'Contribuzioni CUM (A)', data: filtered.map(x => x.contrib_cum), borderWidth: 2 },
-        { label: 'Valore Mercato (G)', data: filtered.map(x => x.market_value_gross), borderWidth: 2 }
-      ]
-    },
+    data: { labels, datasets },
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: false } } }
   });
 }
@@ -573,10 +579,155 @@ function renderDividendsChart(perf) {
 
 function renderCharts(perf) {
   fullPerfData = perf;
+  returnsCache = computeReturns(perf);
   renderValueChart(perf);
   renderPerfChart(perf);
   renderDividendsChart(perf);
+  renderReturns(perf);
 }
+
+// ---- Rendimenti TWR / IRR e confronto con l'indice (scheda Performance) ----
+let benchData = null; // benchmark.json: { name, prices: [[date, close], ...] }
+let chartReturns, chartDivYears;
+let returnsCache = null;
+const monthlySnaps = perf => perf.filter(x => !x.period || x.period.length !== 4);
+// I versamenti del mese sono datati al giorno 1 (come le transazioni in data.json)
+const flowDate = s => s.date.slice(0, 8) + '01';
+
+// Prezzo dell'indice: ultimo disponibile fino a quella data (valutazione) o primo da quella data (acquisto)
+function benchPrice(date, onOrAfter) {
+  const p = benchData?.prices;
+  if (!p?.length) return null;
+  if (onOrAfter) return (p.find(x => x[0] >= date) || p[p.length - 1])[1];
+  let v = p[0][1];
+  for (const [d, c] of p) { if (d > date) break; v = c; }
+  return v;
+}
+
+// XIRR: tasso annuo che azzera il valore attuale dei flussi (bisezione, robusta)
+function xirr(flows) {
+  const t0 = new Date(flows[0][0]);
+  const npv = r => flows.reduce((s, [d, v]) => s + v / Math.pow(1 + r, (new Date(d) - t0) / (365.25 * DAY)), 0);
+  let lo = -0.99, hi = 10;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function computeReturns(perf) {
+  const snaps = monthlySnaps(perf);
+  if (snaps.length < 2) return null;
+  let prevA = 0, prevG = 0, twr = 1, units = 0;
+  const start = flowDate(snaps[0]);
+  const benchStart = benchPrice(start, true);
+  const series = [];
+  const flows = [];
+  for (const s of snaps) {
+    const A = Number(s.contrib_cum || 0), G = Number(s.market_value_gross || 0);
+    const cf = A - prevA;
+    // Rendimento del mese con il versamento entrato a inizio mese
+    const base = prevG + cf;
+    if (base > 0) twr *= G / base;
+    if (cf) flows.push([flowDate(s), -cf]);
+    // Simulazione: stesso versamento usato per comprare quote dell'ETF indice
+    const pBuy = benchPrice(flowDate(s), true), pNow = benchPrice(s.date, false);
+    if (pBuy) units += cf / pBuy;
+    series.push({ date: s.date, twr: twr - 1, bench: benchStart && pNow ? pNow / benchStart - 1 : null, benchValue: pNow ? units * pNow : null, A, G });
+    prevA = A; prevG = G;
+  }
+  const last = series[series.length - 1];
+  const years = daysBetween(start, last.date) / 365.25;
+  const ann = cum => (cum == null ? null : Math.pow(1 + cum, 1 / years) - 1);
+  return {
+    series, years, start, last,
+    twr: last.twr, twrAnn: ann(last.twr),
+    irr: xirr([...flows, [last.date, last.G]]),
+    bench: last.bench, benchAnn: ann(last.bench), benchValue: last.benchValue
+  };
+}
+
+function renderReturns(perf) {
+  const r = returnsCache = computeReturns(perf);
+  if (!r) return;
+  const txt = (id, t, v) => { const el = document.getElementById(id); el.textContent = t; if (v !== undefined) el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + ' ' + signClass(v); };
+  const period = `dal ${fmtD(r.start)} al ${fmtD(r.last.date)}`;
+  txt('ret-twr', fmtP(r.twrAnn), r.twrAnn);
+  txt('ret-twr-sub', `Totale ${fmtP(r.twr)} ${period}`);
+  txt('ret-irr', r.irr == null ? '—' : fmtP(r.irr), r.irr);
+  txt('ret-irr-sub', `Versati ${fmtE(r.last.A)} → valore ${fmtE(r.last.G)}`);
+  if (r.bench != null) {
+    txt('ret-bench', fmtP(r.benchAnn), r.benchAnn);
+    txt('ret-bench-sub', `Totale ${fmtP(r.bench)} nello stesso periodo`);
+    const diff = r.last.G - r.benchValue;
+    txt('ret-diff', `${diff >= 0 ? '+' : ''}${fmtE(diff)}`, diff);
+    txt('ret-diff-sub', `Fondo ${fmtE(r.last.G)} vs indice ${fmtE(r.benchValue)} (${diff >= 0 ? '+' : ''}${fmtP(r.benchValue ? r.last.G / r.benchValue - 1 : 0)})`);
+    document.getElementById('ret-bench-name').textContent = benchData.name;
+  } else {
+    txt('ret-bench', 'n.d.'); txt('ret-bench-sub', 'Storico indice non disponibile');
+    txt('ret-diff', 'n.d.'); txt('ret-diff-sub', '');
+  }
+
+  chartReturns?.destroy();
+  chartReturns = new Chart(document.getElementById('chartReturns'), {
+    type: 'line',
+    data: {
+      labels: r.series.map(x => fmtD(x.date).slice(3)),
+      datasets: [
+        { label: 'Fondo (TWR)', data: r.series.map(x => x.twr * 100), borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: 0, tension: 0.2 },
+        { label: benchData?.name || 'MSCI World', data: r.series.map(x => (x.bench == null ? null : x.bench * 100)), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: 0, tension: 0.2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#e7eaf0' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1).replace('.', ',')}%` } } },
+      scales: { y: { ticks: { color: '#9aa4b2', callback: v => v + '%' }, grid: { color: '#243046' } }, x: { ticks: { color: '#9aa4b2', maxTicksLimit: 10 }, grid: { display: false } } }
+    }
+  });
+}
+
+// ---- Dividendi incassati per anno (dagli snapshot mensili) + stima prossimi 12 mesi ----
+let divEstimateFund = null; // dividendi netti stimati prossimi 12 mesi, quota fondo
+
+function renderDividendYears(perf) {
+  const snaps = monthlySnaps(perf);
+  const byYear = new Map();
+  for (const s of snaps) byYear.set(s.date.slice(0, 4), (byYear.get(s.date.slice(0, 4)) || 0) + Number(s.dividends_net || 0));
+  const years = [...byYear.keys()].sort();
+  const lastMonth = snaps[snaps.length - 1].date.slice(5, 7);
+  const partial = lastMonth !== '12' ? years[years.length - 1] : null;
+  const labels = years.map(y => (y === partial ? `${y} (fino a ${fmtD(snaps[snaps.length - 1].date).slice(3, 5)}/${y.slice(2)})` : y));
+  const values = years.map(y => byYear.get(y));
+  const colors = years.map(y => (y === partial ? 'rgba(54,162,235,0.45)' : 'rgba(54,162,235,0.85)'));
+  if (divEstimateFund != null) {
+    labels.push('Prossimi 12 mesi (stima)');
+    values.push(divEstimateFund);
+    colors.push('rgba(74,222,128,0.6)');
+  }
+
+  const growth = [];
+  for (let i = 1; i < years.length; i++) {
+    const prev = byYear.get(years[i - 1]), cur = byYear.get(years[i]);
+    if (prev) growth.push(`${years[i]}${years[i] === partial ? ' (parziale)' : ''}: ${cur >= prev ? '+' : ''}${fmtP(cur / prev - 1)}`);
+  }
+  document.getElementById('divyears-note').textContent =
+    `Dividendi netti incassati dal fondo, somma degli snapshot mensili. Crescita sull'anno precedente: ${growth.join(' · ')}.` +
+    (divEstimateFund != null ? ` La barra verde è la stima dei prossimi 12 mesi (tabella sotto), riportata in quota fondo (× ${fmtP(lastPf?.share || 1)}) per confrontarla con gli anni passati.` : '');
+
+  chartDivYears?.destroy();
+  chartDivYears = new Chart(document.getElementById('chartDivYears'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Dividendi netti', data: values, backgroundColor: colors, borderRadius: 6 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmtE(c.parsed.y) } } },
+      scales: { y: { ticks: { color: '#9aa4b2', callback: v => fmtE(v) }, grid: { color: '#243046' } }, x: { ticks: { color: '#e7eaf0' }, grid: { display: false } } }
+    }
+  });
+}
+
 
 function initChartFilters() {
   document.querySelectorAll('.chart-filters').forEach(container => {
@@ -686,6 +837,7 @@ function wireForms(getData){
   initPositionsMode();
   initHistoryFilters();
   const base=await fetch('data.json').then(r=>r.json());
+  benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const getData=(reset=false)=> mergeData(base, reset?{transactions:[],market_snapshots:[]}:loadOverrides());
   const data=getData();
   fillInvestorSelect(data.investors);

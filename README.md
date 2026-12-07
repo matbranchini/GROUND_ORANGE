@@ -20,6 +20,11 @@ Modifica `data.json` manualmente.
   riga a `history.json`. Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`.
 - Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
 
+## Rendimenti e confronto con l'indice (scheda Performance)
+- TWR e IRR (XIRR) calcolati dagli snapshot mensili di `data.json` (versamenti = variazione delle contribuzioni cumulate).
+- `scripts/fetch_benchmark.py` scarica lo storico dell'ETF MSCI World (SWDA.MI) in `benchmark.json`
+  (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi versamenti investiti nell'ETF.
+
 ## Dividendi (scheda "Dividendi", solo con `?mb`)
 - `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`
   e scrive `dividends.json`. Lo esegue ogni notte la GitHub Action `.github/workflows/dividends.yml`
