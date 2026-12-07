@@ -310,9 +310,9 @@
       "name": "Liquidità",
       "ticker": "CASH",
       "account": "Banca",
-      "qty": 0,
+      "qty": 3113.91,
       "currency": "EUR",
-      "cost_eur": 0,
+      "cost_eur": 3113.91,
       "last_price": 1
     },
     {
