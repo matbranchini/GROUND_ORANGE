@@ -31,11 +31,8 @@ Modifica `data.json` manualmente.
 - Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico in
   `benchmark.json` (stessa GitHub Action notturna dei dividendi).
 
-## Patrimonio da Excel (usato per i dividendi incassati per anno)
-- `scripts/export_patrimonio.py` legge dal file Excel personale (fogli anno 2020, 2021, …) solo la tabella mensile:
-  realtà, visione, risparmio, plusvalenze, dividendi, e scrive `patrimonio.json`.
-- Dopo aver aggiornato l'Excel: doppio clic su `aggiorna_patrimonio.bat` (esporta, fa commit e push).
-- ⚠️ `patrimonio.json` è pubblico come tutto il repository.
+## Dividendi incassati per anno (mb.html, scheda Dividendi)
+- `dividendi_storici.json`: totale dei dividendi netti incassati per anno. Aggiornalo a mano.
 
 ## Dividendi (mb.html, scheda Dividendi)
 - `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`

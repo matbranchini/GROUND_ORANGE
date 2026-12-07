@@ -13,7 +13,6 @@ code{background:#0f1422;padding:2px 6px;border-radius:6px;border:1px solid var(-
 .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:14px 0}
 .card h2{margin:0 0 10px;font-size:16px}
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.kpi-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
 .kpi-label{color:var(--muted);font-size:12px}
 .kpi-value{font-size:22px;font-weight:700;margin-top:6px}
@@ -28,11 +27,10 @@ thead th{position:sticky;top:0;background:#0f1422}
 .form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
 input,select,button{border:1px solid var(--border);border-radius:10px;padding:10px;background:#0f1422;color:var(--text)}
 button{cursor:pointer}
-button.secondary{background:transparent}
 .muted{color:var(--muted);font-size:12px}
 .json{max-height:520px;overflow:auto;background:#0f1422;border:1px solid var(--border);border-radius:12px;padding:12px}
 .footer{padding:16px 20px;border-top:1px solid var(--border)}
-@media (max-width: 980px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}}
+@media (max-width: 980px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}}
 @media (max-width: 520px){.form{grid-template-columns:1fr}}
 
 .chart-container{position:relative;width:100%;min-height:200px;height:250px}
@@ -77,7 +75,6 @@ button.secondary{background:transparent}
 .live-info-card p{margin-bottom:12px}
 .positive{color:#4ade80}
 .negative{color:#f87171}
-#tableLive{min-width:600px}
 #tableMovements{min-width:auto}
 .verdict-card{border-left:4px solid var(--accent)}
 .verdict-card.positive{border-left-color:#4ade80}

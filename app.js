@@ -372,12 +372,12 @@ async function renderDividends() {
     return;
   }
   const dv = computeDividends(holdingsCfg, dividendsData, lastPf);
-  // Storico per anno dal file Excel (patrimonio.json) con accanto la stima dei prossimi 12 mesi
+  // Storico per anno (dividendi_storici.json) con accanto la stima dei prossimi 12 mesi
   divEstimate = dv.net;
   try {
-    wealthData ??= await fetch('patrimonio.json', { cache: 'no-store' }).then(r => r.json());
-  } catch { /* senza Excel il grafico mostra solo la stima */ }
-  renderDividendYears(wealthData?.months || []);
+    divHistory ??= await fetch('dividendi_storici.json', { cache: 'no-store' }).then(r => r.json());
+  } catch { /* senza storico il grafico mostra solo la stima */ }
+  renderDividendYears(divHistory);
   const txt = (id, t) => document.getElementById(id).textContent = t;
   txt('div-net', fmtE(dv.net));
   txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.invested ? dv.net / lastPf.invested : 0)} sul valore investito`);
@@ -419,7 +419,6 @@ function loadOverrides(){
   try{const raw=localStorage.getItem(STORAGE_KEY);return raw?JSON.parse(raw):{transactions:[],market_snapshots:[]};}
   catch{return {transactions:[],market_snapshots:[]};}
 }
-function saveOverrides(o){localStorage.setItem(STORAGE_KEY,JSON.stringify(o));}
 function mergeData(base,ov){
   const out=structuredClone(base);
   out.transactions=[...(base.transactions||[]),...(ov.transactions||[])].sort((a,b)=>d(a.date)-d(b.date));
@@ -611,9 +610,6 @@ function renderDividendsChart(perf) {
     }
   });
 }
-
-// ---- Dati Excel (patrimonio.json): usati per i dividendi incassati per anno ----
-let wealthData = null;
 
 function renderCharts(perf) {
   fullPerfData = perf;
@@ -814,20 +810,16 @@ function initAnalysisFilters() {
   }));
 }
 
-// ---- Dividendi incassati per anno (dal file Excel, patrimonio.json) + stima prossimi 12 mesi ----
+// ---- Dividendi incassati per anno (dividendi_storici.json) + stima prossimi 12 mesi ----
 let divEstimate = null; // dividendi netti stimati prossimi 12 mesi (portafoglio intero)
+let divHistory = null;  // { updated, years: { "2024": 1184.79, ... } }
 
-function renderDividendYears(months) {
-  const byYear = new Map();
-  for (const m of months) {
-    if (m.div == null) continue;
-    byYear.set(m.m.slice(0, 4), (byYear.get(m.m.slice(0, 4)) || 0) + m.div);
-  }
-  // Solo gli anni in cui l'Excel registra dividendi
+function renderDividendYears(hist) {
+  const byYear = new Map(Object.entries(hist?.years || {}).map(([y, v]) => [y, Number(v)]));
   const years = [...byYear.keys()].filter(y => byYear.get(y) > 0).sort();
-  const lastM = months.length ? months[months.length - 1].m : '';
-  const partial = lastM && lastM.slice(5) !== '12' ? lastM.slice(0, 4) : null;
-  const labels = years.map(y => (y === partial ? `${y} (fino a ${lastM.slice(5)}/${y.slice(2)})` : y));
+  // L'anno in corso è parziale finché non è finito
+  const partial = years.includes(localToday().slice(0, 4)) ? localToday().slice(0, 4) : null;
+  const labels = years.map(y => (y === partial ? `${y} (in corso)` : y));
   const values = years.map(y => byYear.get(y));
   const colors = years.map(y => (y === partial ? 'rgba(54,162,235,0.45)' : 'rgba(54,162,235,0.85)'));
   if (divEstimate != null) {
@@ -842,8 +834,7 @@ function renderDividendYears(months) {
     if (prev) growth.push(`${years[i]}${years[i] === partial ? ' (parziale)' : ''}: ${cur >= prev ? '+' : ''}${fmtP(cur / prev - 1)}`);
   }
   document.getElementById('divyears-note').textContent =
-    `Dividendi incassati dal file Excel (fogli anno, colonne dividendi + dividendi Francia)` +
-    (wealthData ? `, esportato il ${fmtD(wealthData.updated)}` : '') + '.' +
+    `Dividendi netti incassati per anno (dividendi_storici.json` + (hist?.updated ? `, aggiornato il ${fmtD(hist.updated)}` : '') + ').' +
     (growth.length ? ` Crescita sull'anno precedente: ${growth.join(' · ')}.` : '') +
     (divEstimate != null ? ` La barra verde è la stima netta dei prossimi 12 mesi (tabella sotto), sul portafoglio attuale.` : '');
 
@@ -911,10 +902,6 @@ function renderInvestorsTable(investors,totals,totalFund){
     tbody.appendChild(tr);
   }
 }
-function fillInvestorSelect(investors){
-  /* rimosso - select non più presente */
-}
-function renderJson(data){/* rimosso */}
 
 function renderAll(data){
   const perf=perfDerived(data.market_snapshots);
@@ -955,11 +942,6 @@ function renderAll(data){
   renderContribChart(grouped);
   const {totals,totalFund}=investorTotals(data.investors,data.transactions);
   renderInvestorsTable(data.investors,totals,totalFund);
-  renderJson(data);
-}
-
-function wireForms(getData){
-  /* rimosso - form non più presente */
 }
 
 (async function(){
@@ -994,8 +976,6 @@ function wireForms(getData){
 
   // index.html (pubblica): Dashboard, Live, Portafoglio (quota fondo), Investitori, Performance
   initChartFilters();
-  fillInvestorSelect(data.investors);
-  wireForms(getData);
   renderAll(data);
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
