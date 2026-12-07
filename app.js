@@ -87,7 +87,9 @@ async function loadPortfolio() {
 }
 
 const signClass = v => v > 0 ? 'positive' : v < 0 ? 'negative' : '';
-const isPrivateView = () => new URLSearchParams(location.search).has('mb');
+// Pagina corrente: "public" (index.html) oppure "mb" (mb.html, dati reali e sezioni private)
+const PAGE = document.body.dataset.page || 'public';
+const isPrivateView = () => PAGE === 'mb';
 let chartAccounts;
 
 // ---- Storico giornaliero (history.json, aggiornato ogni sera dalla GitHub Action) ----
@@ -230,10 +232,11 @@ function renderPortfolio(pf) {
     `Prezzi live: ${pf.liveCount}/${pf.rows.length} titoli · aggiornato ${new Date().toLocaleString('it-IT')}` +
     (full && pf.liveCount < pf.rows.length ? ' · * = prezzo di riserva (ticker non trovato nel foglio)' : '');
 
-  renderPositionsTable(pf.rows);
   histCtx = { pf, k };
   loadHistory().then(renderHistory);
+  if (!isPrivateView()) return;
 
+  renderPositionsTable(pf.rows);
   const byAccount = new Map();
   for (const r of pf.rows) byAccount.set(r.account, (byAccount.get(r.account) || 0) + r.value);
   chartAccounts?.destroy();
@@ -247,18 +250,19 @@ function renderPortfolio(pf) {
 let lastPf = null;
 
 async function refreshPortfolio(contribCum) {
-  document.getElementById('kpi-live-total').textContent = 'Caricamento...';
-  document.getElementById('pf-value').textContent = 'Caricamento...';
+  const setText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setText('kpi-live-total', 'Caricamento...');
+  setText('pf-value', 'Caricamento...');
   try {
     const pf = await loadPortfolio();
     lastPf = pf;
     renderPortfolio(pf);
-    renderLive(pf, contribCum);
-    if (document.getElementById('dividends').classList.contains('active')) renderDividends();
+    if (document.getElementById('live')) renderLive(pf, contribCum);
+    if (document.getElementById('dividends')?.classList.contains('active')) renderDividends();
   } catch (e) {
     console.error('Errore portafoglio:', e);
-    document.getElementById('kpi-live-total').textContent = 'Dati non disponibili';
-    document.getElementById('pf-value').textContent = 'Dati non disponibili';
+    setText('kpi-live-total', 'Dati non disponibili');
+    setText('pf-value', 'Dati non disponibili');
   }
 }
 
@@ -692,11 +696,9 @@ function initWealthFilters() {
 
 function renderCharts(perf) {
   fullPerfData = perf;
-  returnsCache = computeReturns(perf);
   renderValueChart(perf);
   renderPerfChart(perf);
   renderDividendsChart(perf);
-  renderReturns(perf);
 }
 
 // ---- Rendimenti TWR / IRR e confronto con l'indice (scheda Performance) ----
@@ -985,37 +987,44 @@ function wireForms(getData){
 
 (async function(){
   initTabs();
-  initChartFilters();
-  initPositionsMode();
-  initHistoryFilters();
-  initWealthFilters();
   const base=await fetch('data.json').then(r=>r.json());
-  benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const getData=(reset=false)=> mergeData(base, reset?{transactions:[],market_snapshots:[]}:loadOverrides());
   const data=getData();
-  fillInvestorSelect(data.investors);
-  wireForms(getData);
-  renderAll(data);
-  
-  // Dettaglio posizioni visibile solo aprendo il sito con ?mb (es. .../index.html?mb)
-  if (isPrivateView()) {
-    document.querySelectorAll('.pf-private').forEach(el => el.hidden = false);
-  }
   // Live + Portafoglio: contrib_cum dall'ultimo snapshot
   const perf = perfDerived(data.market_snapshots);
   const contribCum = perf.length ? perf[perf.length-1].contrib_cum : 0;
-  
+
   let loaded = false;
   const refresh = () => { loaded = true; return refreshPortfolio(contribCum); };
   document.getElementById('refresh-live-btn')?.addEventListener('click', refresh);
   document.getElementById('refresh-pf-btn')?.addEventListener('click', refresh);
-  
-  // Carica al primo accesso alle schede Live o Portafoglio
+  initHistoryFilters();
+
+  if (isPrivateView()) {
+    // mb.html: Portafoglio (aperto all'avvio), Dividendi, Analisi (fondo vs MSCI World + patrimonio)
+    initPositionsMode();
+    initWealthFilters();
+    benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    fullPerfData = perf;
+    renderReturns(perf);
+    refresh();
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
+        if (btn.dataset.tab === 'analysis') { renderReturns(perf); renderWealth(); }
+      });
+    });
+    return;
+  }
+
+  // index.html (pubblica): Dashboard, Live, Portafoglio (quota fondo), Investitori, Performance
+  initChartFilters();
+  fillInvestorSelect(data.investors);
+  wireForms(getData);
+  renderAll(data);
   document.querySelectorAll('.tab').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.tab === 'live' || (btn.dataset.tab === 'portfolio' && !loaded)) refresh();
-      if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
-      if (btn.dataset.tab === 'wealth') renderWealth();
     });
   });
 })();

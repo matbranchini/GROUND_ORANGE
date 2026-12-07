@@ -1,9 +1,10 @@
 # Ground Orange — MVP statico (HTML + JS)
 
-Sito statico (GitHub Pages friendly) con:
-- Dashboard KPI + grafici
-- Investitori + contribuzioni
-- Performance (tabella A..I)
+Sito statico (GitHub Pages friendly) con due pagine:
+- `index.html` (pubblica, dati del fondo): Dashboard, Live, Portafoglio (quota fondo), Investitori, Performance (tabella A..I).
+  Aprendo `index.html?mb` si viene rimandati a `mb.html`.
+- `mb.html` (dati reali): Portafoglio (totali veri e posizioni), Dividendi, Analisi (fondo vs MSCI World + patrimonio).
+  ⚠️ È solo "non linkata": i file JSON che usa sono comunque pubblici come tutto il repository.
 
 ## Dati
 Modifica `data.json` manualmente.
@@ -20,18 +21,18 @@ Modifica `data.json` manualmente.
   riga a `history.json`. Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`.
 - Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
 
-## Rendimenti e confronto con l'indice (scheda Performance)
+## Rendimenti e confronto con l'indice (mb.html, scheda Analisi)
 - TWR e IRR (XIRR) calcolati dagli snapshot mensili di `data.json` (versamenti = variazione delle contribuzioni cumulate).
 - `scripts/fetch_benchmark.py` scarica lo storico dell'ETF MSCI World (SWDA.MI) in `benchmark.json`
   (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi versamenti investiti nell'ETF.
 
-## Patrimonio (scheda "Patrimonio", solo con `?mb`)
+## Patrimonio (mb.html, scheda Analisi)
 - `scripts/export_patrimonio.py` legge dal file Excel personale (fogli anno 2020, 2021, …) solo la tabella mensile:
   realtà, visione, risparmio, plusvalenze, dividendi, e scrive `patrimonio.json`.
 - Dopo aver aggiornato l'Excel: doppio clic su `aggiorna_patrimonio.bat` (esporta, fa commit e push).
 - ⚠️ `patrimonio.json` è pubblico come tutto il repository.
 
-## Dividendi (scheda "Dividendi", solo con `?mb`)
+## Dividendi (mb.html, scheda Dividendi)
 - `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`
   e scrive `dividends.json`. Lo esegue ogni notte la GitHub Action `.github/workflows/dividends.yml`
   (scheda Actions → "Aggiorna dividendi" → "Run workflow" per lanciarlo a mano).

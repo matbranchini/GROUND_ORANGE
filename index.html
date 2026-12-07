@@ -7,10 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-6" />
+  <link rel="stylesheet" href="styles.css?v=20261207-7" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>if (new URLSearchParams(location.search).has('mb')) location.replace('mb.html');</script>
 </head>
-<body>
+<body data-page="public">
   <header class="topbar">
     <div class="brand">
       <h1>Ground Orange</h1>
@@ -19,14 +20,13 @@
       <button class="tab active" data-tab="dashboard">Dashboard</button>
       <button class="tab" data-tab="live">Live</button>
       <button class="tab" data-tab="portfolio">Portafoglio</button>
-      <button class="tab pf-private" data-tab="dividends" hidden>Dividendi</button>
-      <button class="tab pf-private" data-tab="wealth" hidden>Patrimonio</button>
       <button class="tab" data-tab="investors">Investitori</button>
       <button class="tab" data-tab="performance">Performance</button>
     </nav>
   </header>
 
   <main class="container">
+
     <section id="dashboard" class="panel active">
       <div class="kpi-grid">
         <div class="kpi"><div class="kpi-label">Valore di mercato (Lordo)</div><div class="kpi-value" id="kpi-market">—</div></div>
@@ -181,127 +181,6 @@
         <button id="refresh-pf-btn" class="btn-refresh">🔄 Aggiorna</button>
       </div>
 
-      <div class="card pf-private" hidden>
-        <div class="card-header">
-          <h2>Posizioni</h2>
-          <div class="chart-filters" id="pf-mode-filters">
-            <button class="filter-btn active" data-mode="pct">Variazione %</button>
-            <button class="filter-btn" data-mode="eur">Utile €</button>
-          </div>
-        </div>
-        <div class="table-wrap" id="pf-table-wrap">
-          <table id="tablePortfolio">
-            <thead><tr>
-              <th data-sort="name">Titolo</th><th data-sort="today">Oggi</th><th data-sort="total">Totale</th><th data-sort="priceEur">Prezzo €</th><th data-sort="value">Valore €</th><th data-sort="qty">Quantità</th><th data-sort="avgEur">Prezzo medio €</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card pf-private" hidden>
-        <h2>Ripartizione per conto</h2>
-        <div class="chart-container"><canvas id="chartAccounts"></canvas></div>
-      </div>
-    </section>
-
-    <section id="dividends" class="panel">
-      <div class="kpi-grid">
-        <div class="kpi kpi-live">
-          <div class="kpi-label">💶 Dividendi netti prossimi 12 mesi</div>
-          <div class="kpi-value" id="div-net">—</div>
-          <div class="kpi-sub" id="div-net-yield">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">💰 Dividendi lordi prossimi 12 mesi</div>
-          <div class="kpi-value" id="div-gross">—</div>
-          <div class="kpi-sub" id="div-tax">—</div>
-        </div>
-        <div class="kpi kpi-perf">
-          <div class="kpi-label">📅 Prossimo pagamento</div>
-          <div class="kpi-value" id="div-next">—</div>
-          <div class="kpi-sub" id="div-next-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">🏦 Titoli che pagano dividendi</div>
-          <div class="kpi-value" id="div-count">—</div>
-          <div class="kpi-sub" id="div-updated">—</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Dividendi incassati per anno</h2>
-        <div class="chart-container"><canvas id="chartDivYears"></canvas></div>
-        <p class="muted" id="divyears-note"></p>
-      </div>
-
-      <div class="card">
-        <h2>Prossimi dividendi (12 mesi)</h2>
-        <div class="table-wrap">
-          <table id="tableDividends">
-            <thead><tr>
-              <th>Pagamento</th><th>Titolo</th><th>Netto €</th><th>Resa netta</th><th>Per azione</th><th>Quantità</th><th>Data stacco</th><th>Tasse</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="muted">Ordinati per data di pagamento (quando arrivano i soldi). <strong>Confermato</strong> = data annunciata; <em>stimato</em> = ripete gli stacchi degli ultimi 12 mesi. Importi = quantità attuale × dividendo per azione, convertiti in € al cambio di oggi. Aliquote per conto in <code>holdings.json</code> (<code>dividend_tax</code>). Dati Yahoo Finance aggiornati ogni notte.</p>
-      </div>
-    </section>
-
-    <section id="wealth" class="panel">
-      <div class="card verdict-card" id="w-verdict-card">
-        <h2 id="w-verdict-title">Patrimonio</h2>
-        <p id="w-verdict"></p>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi kpi-live">
-          <div class="kpi-label">🏛️ Patrimonio</div>
-          <div class="kpi-value" id="w-real">—</div>
-          <div class="kpi-sub" id="w-real-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">🎯 Rispetto alla visione</div>
-          <div class="kpi-value" id="w-vision">—</div>
-          <div class="kpi-sub" id="w-vision-sub">—</div>
-        </div>
-        <div class="kpi kpi-perf">
-          <div class="kpi-label">📈 Crescita da inizio anno</div>
-          <div class="kpi-value" id="w-ytd">—</div>
-          <div class="kpi-sub" id="w-ytd-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">💶 Risparmio e dividendi anno</div>
-          <div class="kpi-value" id="w-saving">—</div>
-          <div class="kpi-sub" id="w-saving-sub">—</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h2>Realtà vs visione</h2>
-          <div class="chart-filters" id="w-filters">
-            <button class="filter-btn" data-range="12">1A</button>
-            <button class="filter-btn" data-range="36">3A</button>
-            <button class="filter-btn active" data-range="0">MAX</button>
-          </div>
-        </div>
-        <div class="chart-container"><canvas id="chartWealth"></canvas></div>
-      </div>
-
-      <div class="card">
-        <h2>Anno per anno</h2>
-        <div class="table-wrap">
-          <table id="tableWealth">
-            <thead><tr>
-              <th>Anno</th><th>Patrimonio fine anno</th><th>Visione</th><th>Crescita €</th><th>Crescita %</th><th>di cui risparmio</th><th>di cui rendimento</th><th>Dividendi</th><th>Plusvalenze</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="muted" id="w-note"></p>
-      </div>
     </section>
 
     <section id="investors" class="panel">
@@ -325,41 +204,6 @@
     </section>
 
     <section id="performance" class="panel">
-      <div class="pf-private" hidden>
-      <div class="card verdict-card" id="ret-verdict-card">
-        <h2 id="ret-verdict-title">Valutazione</h2>
-        <p id="ret-verdict"></p>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi kpi-perf">
-          <div class="kpi-label">📐 Rendimento TWR (annuo)</div>
-          <div class="kpi-value" id="ret-twr">—</div>
-          <div class="kpi-sub" id="ret-twr-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">💶 Rendimento dei versamenti IRR (annuo)</div>
-          <div class="kpi-value" id="ret-irr">—</div>
-          <div class="kpi-sub" id="ret-irr-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">🌍 MSCI World TWR (annuo)</div>
-          <div class="kpi-value" id="ret-bench">—</div>
-          <div class="kpi-sub" id="ret-bench-sub">—</div>
-        </div>
-        <div class="kpi kpi-live">
-          <div class="kpi-label">⚖️ Fondo vs stessi versamenti in MSCI World</div>
-          <div class="kpi-value" id="ret-diff">—</div>
-          <div class="kpi-sub" id="ret-diff-sub">—</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Rendimento cumulato: Fondo vs MSCI World</h2>
-        <div class="chart-container"><canvas id="chartReturns"></canvas></div>
-        <p class="muted">Rendimento TWR (time-weighted): misura solo l'andamento degli investimenti, togliendo l'effetto dei versamenti mensili. È il numero usato per confrontare i fondi. L'IRR invece misura quanto hanno reso i soldi versati, tenendo conto di quando sono entrati. Calcolati sugli snapshot di fine mese; si ipotizza che i versamenti entrino a inizio mese e che dividendi e plusvalenze restino investiti. Indice: <span id="ret-bench-name">ETF MSCI World</span>, prezzi Yahoo Finance aggiornati ogni notte.</p>
-      </div>
-              </div>
 
       <div class="card">
         <h2>Tabella performance (A..I)</h2>
@@ -377,6 +221,6 @@
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-6"></script>
+  <script src="app.js?v=20261207-7"></script>
 </body>
 </html>

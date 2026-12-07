@@ -78,6 +78,7 @@ button.secondary{background:transparent}
 .positive{color:#4ade80}
 .negative{color:#f87171}
 #tableLive{min-width:600px}
+.section-title{font-size:18px;margin:22px 0 4px;color:var(--text)}
 #tableWealth{min-width:820px}
 .verdict-card{border-left:4px solid var(--accent)}
 .verdict-card.positive{border-left-color:#4ade80}
