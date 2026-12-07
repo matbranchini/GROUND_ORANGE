@@ -78,6 +78,7 @@ button.secondary{background:transparent}
 .positive{color:#4ade80}
 .negative{color:#f87171}
 #tableLive{min-width:600px}
+.hist-chg{font-size:14px;font-weight:600;margin-left:8px}
 #tableDividends tr.div-estimated td:first-child{font-style:italic}
 #tableDividends{min-width:720px}
 #tablePortfolio th[data-sort]{cursor:pointer;user-select:none}

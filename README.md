@@ -15,6 +15,11 @@ Modifica `data.json` manualmente.
 - Il sito converte in €, calcola valore, utile, P/L del giorno e quota fondo (`fund_share`).
   Se un ticker non è nel foglio usa `last_price`.
 
+## Storico giornaliero (grafico "Andamento" nella scheda Portafoglio)
+- `scripts/snapshot_history.py` calcola il valore del portafoglio (stessi dati e calcoli del sito) e aggiunge una
+  riga a `history.json`. Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`.
+- Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
+
 ## Dividendi (scheda "Dividendi", solo con `?mb`)
 - `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`
   e scrive `dividends.json`. Lo esegue ogni notte la GitHub Action `.github/workflows/dividends.yml`

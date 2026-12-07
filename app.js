@@ -89,6 +89,75 @@ async function loadPortfolio() {
 const signClass = v => v > 0 ? 'positive' : v < 0 ? 'negative' : '';
 const isPrivateView = () => new URLSearchParams(location.search).has('mb');
 let chartAccounts;
+
+// ---- Storico giornaliero (history.json, aggiornato ogni sera dalla GitHub Action) ----
+let historyData = null;
+let histRange = 0; // giorni; 0 = MAX
+let histCtx = null;
+let chartHist;
+const localToday = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD nel fuso locale
+
+async function loadHistory() {
+  historyData ??= await fetch('history.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : { items: [] }))
+    .catch(() => ({ items: [] }));
+}
+
+function renderHistory() {
+  if (!histCtx || !historyData) return;
+  const { pf, k } = histCtx;
+  const today = localToday();
+  // Il punto di oggi viene dal calcolo live, così la linea arriva sempre al valore attuale
+  const all = historyData.items.filter(i => i.d < today).concat([{ d: today, v: pf.value, c: pf.cost }]);
+  const span = daysBetween(all[0].d, today);
+
+  // Mostra solo i periodi per cui c'è abbastanza storico
+  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => {
+    const r = Number(b.dataset.range);
+    b.hidden = r > 0 && span < r;
+  });
+  if (histRange > 0 && span < histRange) histRange = 0;
+  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.range) === histRange));
+
+  const pts = histRange > 0 ? all.filter(i => i.d >= addDays(today, -histRange)) : all;
+  const first = pts[0], last = pts[pts.length - 1];
+  const chg = (last.v - first.v) * k;
+  const chgEl = document.getElementById('hist-chg');
+  chgEl.textContent = pts.length > 1 ? `${chg >= 0 ? '+' : ''}${fmtE(chg)} (${chg >= 0 ? '+' : ''}${fmtP(first.v ? last.v / first.v - 1 : 0)})` : '';
+  chgEl.className = 'hist-chg ' + signClass(chg);
+  document.getElementById('hist-note').textContent = pts.length > 1
+    ? `Storico giornaliero dal ${fmtD(all[0].d)}, aggiornato ogni sera dopo la chiusura di Wall Street. Linea tratteggiata = valore di carico.`
+    : `Storico in costruzione dal ${fmtD(all[0].d)}: il grafico si riempie un punto ogni sera.`;
+
+  const color = chg >= 0 ? '#4ade80' : '#f87171';
+  const label = d => (span > 365 ? fmtD(d) : fmtD(d).slice(0, 5));
+  chartHist?.destroy();
+  chartHist = new Chart(document.getElementById('chartHistory'), {
+    type: 'line',
+    data: {
+      labels: pts.map(i => label(i.d)),
+      datasets: [
+        { label: 'Valore', data: pts.map(i => i.v * k), borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.2, borderWidth: 2, pointRadius: pts.length > 40 ? 0 : 3 },
+        { label: 'Carico', data: pts.map(i => i.c * k), borderColor: '#9aa4b2', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtE(c.parsed.y)}` } } },
+      scales: {
+        y: { beginAtZero: false, ticks: { color: '#9aa4b2', callback: v => fmtE(v) }, grid: { color: '#243046' } },
+        x: { ticks: { color: '#9aa4b2', maxTicksLimit: 8 }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+function initHistoryFilters() {
+  document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
+    histRange = Number(b.dataset.range);
+    renderHistory();
+  }));
+}
 // Colonne "Totale" e "Oggi" della tabella posizioni: variazione % (default) oppure utile in €
 let pfMode = 'pct';
 let pfRows = [];
@@ -162,6 +231,8 @@ function renderPortfolio(pf) {
     (full && pf.liveCount < pf.rows.length ? ' · * = prezzo di riserva (ticker non trovato nel foglio)' : '');
 
   renderPositionsTable(pf.rows);
+  histCtx = { pf, k };
+  loadHistory().then(renderHistory);
 
   const byAccount = new Map();
   for (const r of pf.rows) byAccount.set(r.account, (byAccount.get(r.account) || 0) + r.value);
@@ -613,6 +684,7 @@ function wireForms(getData){
   initTabs();
   initChartFilters();
   initPositionsMode();
+  initHistoryFilters();
   const base=await fetch('data.json').then(r=>r.json());
   const getData=(reset=false)=> mergeData(base, reset?{transactions:[],market_snapshots:[]}:loadOverrides());
   const data=getData();
