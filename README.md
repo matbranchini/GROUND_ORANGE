@@ -31,6 +31,14 @@ Modifica `data.json` manualmente.
 - Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico in
   `benchmark.json` (stessa GitHub Action notturna dei dividendi).
 
+## Annate congelate GOaa (mb.html, scheda Analisi)
+- All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) in
+  `vintages.json` come `GOaa` (es. GO26): stesse quantità per sempre. A mano: `python scripts/snapshot_history.py --freeze`.
+- Ogni sera l'annata matura i dividendi netti (stessi dati di `dividends.json`, tassa per conto, mai contati due volte)
+  e il suo valore finisce in `history.json` come `"go": {"GO26": 85123.45}`.
+- Il sito confronta dal giorno del congelamento: portafoglio reale (TWR, movimenti di `analisi.json` esclusi),
+  annata ferma e All-World. Differenza reale − fermo = valore aggiunto (o tolto) dalle tue operazioni.
+
 ## Dividendi incassati per anno (mb.html, scheda Dividendi)
 - `dividendi_storici.json`: totale dei dividendi netti incassati per anno. Aggiornalo a mano.
 

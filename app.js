@@ -89,9 +89,10 @@ function computePortfolio(cfg, prices) {
 }
 
 let holdingsCfg = null;
+let lastPrices = null; // prezzi dell'ultimo caricamento, riusati per valutare le annate congelate
 async function loadPortfolio() {
   holdingsCfg ??= await fetch('holdings.json').then(r => r.json());
-  const prices = await fetchSheetPrices();
+  const prices = lastPrices = await fetchSheetPrices();
   return computePortfolio(holdingsCfg, prices);
 }
 
@@ -810,6 +811,98 @@ function initAnalysisFilters() {
   }));
 }
 
+// ---- Annate congelate (vintages.json + valori serali in history.json "go") ----
+// GOaa = portafoglio congelato all'ultima chiusura dell'anno aa: stesse quantità + dividendi netti maturati.
+// L'anno dopo si confronta con il portafoglio reale (TWR, movimenti di analisi.json esclusi) e con l'All-World.
+let vintagesData = null;
+let vtSelected = null;
+let chartVintage;
+
+function computeVintage(name, v) {
+  const today = localToday();
+  const hist = historyData?.items || [];
+  // Valore congelato di oggi: stesse quantità ai prezzi live + dividendi già maturati
+  let frozenToday = null;
+  if (lastPrices && holdingsCfg) {
+    frozenToday = computePortfolio({ ...holdingsCfg, holdings: v.holdings }, lastPrices).value
+      + Object.values(v.dividends || {}).reduce((t, x) => t + x, 0);
+  }
+  const pts = hist.filter(i => i.d >= v.date && i.d < today && i.go?.[name] != null).map(i => ({ d: i.d, real: i.v, frozen: i.go[name] }));
+  if (lastPf && frozenToday != null && today > v.date) pts.push({ d: today, real: lastPf.value, frozen: frozenToday });
+  if (!pts.length) return null;
+  const moves = (analysisData?.movimenti || []).map(([d, a]) => ({ d, a: Number(a) }));
+  const p0 = benchPrice(pts[0].d, false);
+  let twr = 1;
+  const series = [{ d: pts[0].d, real: 0, frozen: 0, bench: 0 }];
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1], cur = pts[i];
+    const f = moves.filter(m => m.d > prev.d && m.d <= cur.d).reduce((t, m) => t + m.a, 0);
+    if (prev.real > 0) twr *= (cur.real - f) / prev.real;
+    const p = benchPrice(cur.d, false);
+    series.push({ d: cur.d, real: twr - 1, frozen: cur.frozen / pts[0].frozen - 1, bench: p0 && p ? p / p0 - 1 : null });
+  }
+  return { name, date: v.date, start: pts[0], last: series[series.length - 1], series };
+}
+
+async function renderVintages() {
+  const title = document.getElementById('vt-title');
+  const el = document.getElementById('vt-verdict');
+  const card = document.getElementById('vt-card');
+  try {
+    vintagesData ??= await fetch('vintages.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : {}));
+  } catch { vintagesData = {}; }
+  const names = Object.keys(vintagesData).sort();
+  const filters = document.getElementById('vt-filters');
+  if (!names.length) {
+    const yy = localToday().slice(2, 4);
+    el.innerHTML = `Nessuna annata ancora. <strong>GO${yy}</strong> verrà creata automaticamente all'ultima chiusura del 20${yy} (o a mano con <code>python scripts/snapshot_history.py --freeze</code>). Dal giorno dopo vedrai qui se le tue operazioni battono il portafoglio fermo.`;
+    filters.innerHTML = '';
+    document.getElementById('vt-chart-wrap').hidden = true;
+    return;
+  }
+  if (!vtSelected || !names.includes(vtSelected)) vtSelected = names[names.length - 1];
+  filters.innerHTML = names.map(n => `<button class="filter-btn${n === vtSelected ? ' active' : ''}" data-vintage="${n}">${n}</button>`).join('');
+  filters.querySelectorAll('.filter-btn').forEach(b => b.addEventListener('click', () => { vtSelected = b.dataset.vintage; renderVintages(); }));
+
+  const r = computeVintage(vtSelected, vintagesData[vtSelected]);
+  const opsYear = Number(vintagesData[vtSelected].date.slice(0, 4)) + 1;
+  if (!r || r.series.length < 2) {
+    title.textContent = `${vtSelected}: le tue operazioni vs stare fermo`;
+    card.className = 'card verdict-card';
+    el.innerHTML = `${vtSelected} congelato il <strong>${fmtD(vintagesData[vtSelected].date)}</strong>` + (r ? ` con <strong>${fmtE(r.start.frozen)}</strong>` : '') + `. I primi confronti dalla prossima chiusura.`;
+    document.getElementById('vt-chart-wrap').hidden = true;
+    return;
+  }
+  const gap = r.last.real - r.last.frozen;            // punti di rendimento aggiunti dalle tue operazioni
+  const euros = gap * r.start.frozen;                 // in euro, sul valore di partenza
+  const good = gap > 0.001, bad = gap < -0.001;
+  title.textContent = good ? `✅ ${opsYear}: le tue operazioni hanno aggiunto valore` : bad ? `⚠️ ${opsYear}: stare fermo con ${vtSelected} avrebbe reso di più` : `➖ ${opsYear}: le tue operazioni sono in linea con ${vtSelected}`;
+  card.className = 'card verdict-card ' + (good ? 'positive' : bad ? 'negative' : '');
+  const f = x => `${x >= 0 ? '+' : ''}${fmtP(x)}`;
+  el.innerHTML = `Dal ${fmtD(r.date)} il portafoglio reale ha reso <strong>${f(r.last.real)}</strong> (TWR), ${vtSelected} fermo <strong>${f(r.last.frozen)}</strong>` +
+    (r.last.bench != null ? `, l'All-World <strong>${f(r.last.bench)}</strong>` : '') + `. ` +
+    `Le tue operazioni valgono <strong>${gap >= 0 ? '+' : '−'}${fmtE(Math.abs(euros))}</strong> (${gap >= 0 ? '+' : '−'}${(Math.abs(gap) * 100).toFixed(2).replace('.', ',')} punti) rispetto a non toccare nulla.`;
+
+  document.getElementById('vt-chart-wrap').hidden = false;
+  chartVintage?.destroy();
+  chartVintage = new Chart(document.getElementById('chartVintage'), {
+    type: 'line',
+    data: {
+      labels: r.series.map(x => fmtD(x.d).slice(0, 5)),
+      datasets: [
+        { label: 'Reale (TWR)', data: r.series.map(x => x.real * 100), borderColor: '#4f8cff', backgroundColor: '#4f8cff', borderWidth: 2, pointRadius: r.series.length > 40 ? 0 : 3, tension: 0.2 },
+        { label: `${vtSelected} fermo`, data: r.series.map(x => x.frozen * 100), borderColor: '#4ade80', backgroundColor: '#4ade80', borderWidth: 2, borderDash: [6, 4], pointRadius: r.series.length > 40 ? 0 : 3, tension: 0.2 },
+        { label: benchData?.name || 'All-World', data: r.series.map(x => (x.bench == null ? null : x.bench * 100)), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: r.series.length > 40 ? 0 : 3, tension: 0.2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#e7eaf0' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2).replace('.', ',')}%` } } },
+      scales: { y: { ticks: { color: '#9aa4b2', callback: v => v + '%' }, grid: { color: '#243046' } }, x: { ticks: { color: '#9aa4b2', maxTicksLimit: 10 }, grid: { display: false } } }
+    }
+  });
+}
+
 // ---- Dividendi incassati per anno (dividendi_storici.json) + stima prossimi 12 mesi ----
 let divEstimate = null; // dividendi netti stimati prossimi 12 mesi (portafoglio intero)
 let divHistory = null;  // { updated, years: { "2024": 1184.79, ... } }
@@ -953,8 +1046,8 @@ function renderAll(data){
   const perf = perfDerived(data.market_snapshots);
   const contribCum = perf.length ? perf[perf.length-1].contrib_cum : 0;
 
-  let loaded = false;
-  const refresh = () => { loaded = true; return refreshPortfolio(contribCum); };
+  let loaded = false, loading = null;
+  const refresh = () => { loaded = true; return (loading = refreshPortfolio(contribCum)); };
   document.getElementById('refresh-live-btn')?.addEventListener('click', refresh);
   document.getElementById('refresh-pf-btn')?.addEventListener('click', refresh);
   initHistoryFilters();
@@ -967,8 +1060,8 @@ function renderAll(data){
     refresh();
     document.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
-        if (btn.dataset.tab === 'analysis') (loaded ? Promise.resolve() : refresh()).then(renderAnalysis);
+        if (btn.dataset.tab === 'dividends') (loading || refresh()).then(renderDividends);
+        if (btn.dataset.tab === 'analysis') (loading || refresh()).then(renderAnalysis).then(renderVintages);
       });
     });
     return;
