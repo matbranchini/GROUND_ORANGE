@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-3" />
+  <link rel="stylesheet" href="styles.css?v=20261207-4" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -20,6 +20,7 @@
       <button class="tab" data-tab="live">Live</button>
       <button class="tab" data-tab="portfolio">Portafoglio</button>
       <button class="tab pf-private" data-tab="dividends" hidden>Dividendi</button>
+      <button class="tab pf-private" data-tab="wealth" hidden>Patrimonio</button>
       <button class="tab" data-tab="investors">Investitori</button>
       <button class="tab" data-tab="performance">Performance</button>
     </nav>
@@ -248,6 +249,61 @@
       </div>
     </section>
 
+    <section id="wealth" class="panel">
+      <div class="card verdict-card" id="w-verdict-card">
+        <h2 id="w-verdict-title">Patrimonio</h2>
+        <p id="w-verdict"></p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi kpi-live">
+          <div class="kpi-label">🏛️ Patrimonio</div>
+          <div class="kpi-value" id="w-real">—</div>
+          <div class="kpi-sub" id="w-real-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">🎯 Rispetto alla visione</div>
+          <div class="kpi-value" id="w-vision">—</div>
+          <div class="kpi-sub" id="w-vision-sub">—</div>
+        </div>
+        <div class="kpi kpi-perf">
+          <div class="kpi-label">📈 Crescita da inizio anno</div>
+          <div class="kpi-value" id="w-ytd">—</div>
+          <div class="kpi-sub" id="w-ytd-sub">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">💶 Risparmio e dividendi anno</div>
+          <div class="kpi-value" id="w-saving">—</div>
+          <div class="kpi-sub" id="w-saving-sub">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Realtà vs visione</h2>
+          <div class="chart-filters" id="w-filters">
+            <button class="filter-btn" data-range="12">1A</button>
+            <button class="filter-btn" data-range="36">3A</button>
+            <button class="filter-btn active" data-range="0">MAX</button>
+          </div>
+        </div>
+        <div class="chart-container"><canvas id="chartWealth"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>Anno per anno</h2>
+        <div class="table-wrap">
+          <table id="tableWealth">
+            <thead><tr>
+              <th>Anno</th><th>Patrimonio fine anno</th><th>Visione</th><th>Crescita €</th><th>Crescita %</th><th>di cui risparmio</th><th>di cui rendimento</th><th>Dividendi</th><th>Plusvalenze</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted" id="w-note"></p>
+      </div>
+    </section>
+
     <section id="investors" class="panel">
       <div class="grid-2">
         <div class="card">
@@ -321,6 +377,6 @@
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-3"></script>
+  <script src="app.js?v=20261207-4"></script>
 </body>
 </html>

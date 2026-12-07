@@ -577,6 +577,119 @@ function renderDividendsChart(perf) {
   });
 }
 
+// ---- Patrimonio personale (patrimonio.json esportato dall'Excel, solo vista ?mb) ----
+let wealthData = null;
+let wealthRange = 0; // mesi; 0 = MAX
+let chartWealth;
+const MONTH_NAMES = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const fmtMonth = m => `${MONTH_NAMES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+const signed = (v, f) => `${v >= 0 ? '+' : '−'}${f(Math.abs(v))}`;
+
+function wealthYears(months) {
+  const byYear = new Map();
+  for (const m of months) {
+    const y = m.m.slice(0, 4);
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(m);
+  }
+  const out = [];
+  let prevEnd = null;
+  for (const [y, ms] of byYear) {
+    const end = ms[ms.length - 1];
+    // Il primo anno parte dal primo mese registrato
+    const start = prevEnd ?? ms[0].real;
+    const sum = k => ms.reduce((t, x) => t + (x[k] || 0), 0);
+    const growth = end.real - start, saving = sum('saving');
+    out.push({ year: y, end: end.real, vision: end.vision, lastMonth: end.m, growth, growthPct: start ? growth / start : 0, saving, ret: growth - saving, div: sum('div'), gains: sum('gains'), partial: end.m.slice(5) !== '12' });
+    prevEnd = end.real;
+  }
+  return out;
+}
+
+async function renderWealth() {
+  try {
+    wealthData ??= await fetch('patrimonio.json', { cache: 'no-store' }).then(r => r.json());
+  } catch {
+    document.getElementById('w-verdict').textContent = 'patrimonio.json non disponibile: esegui scripts/export_patrimonio.py.';
+    return;
+  }
+  const months = wealthData.months;
+  const last = months[months.length - 1], first = months[0];
+  const years = wealthYears(months);
+  const cur = years[years.length - 1];
+  const txt = (id, t, v) => { const el = document.getElementById(id); el.textContent = t; if (v !== undefined) el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + ' ' + signClass(v); };
+
+  const gapV = last.vision != null ? last.real - last.vision : null;
+  txt('w-real', fmtE(last.real));
+  txt('w-real-sub', `a ${fmtMonth(last.m)}`);
+  txt('w-vision', gapV == null ? '—' : signed(gapV, fmtE), gapV ?? 0);
+  txt('w-vision-sub', gapV == null ? '' : `Visione ${fmtE(last.vision)} (${signed(last.real / last.vision - 1, fmtP)})`);
+  txt('w-ytd', signed(cur.growth, fmtE), cur.growth);
+  txt('w-ytd-sub', `${signed(cur.growthPct, fmtP)} · di cui ${fmtE(cur.saving)} risparmio e ${signed(cur.ret, fmtE)} rendimento`);
+  txt('w-saving', fmtE(cur.saving + cur.div));
+  txt('w-saving-sub', `Risparmio ${fmtE(cur.saving)} · dividendi ${fmtE(cur.div)} · plusvalenze ${fmtE(cur.gains)}`);
+
+  // Valutazione in parole
+  const yearsSpan = daysBetween(first.m + '-01', last.m + '-01') / 365.25;
+  const cagr = Math.pow(last.real / first.real, 1 / yearsSpan) - 1;
+  const card = document.getElementById('w-verdict-card');
+  if (gapV != null && gapV >= 0) {
+    document.getElementById('w-verdict-title').textContent = '✅ Sei avanti rispetto alla visione';
+    card.className = 'card verdict-card positive';
+  } else {
+    document.getElementById('w-verdict-title').textContent = '⚠️ Sei indietro rispetto alla visione';
+    card.className = 'card verdict-card negative';
+  }
+  document.getElementById('w-verdict').innerHTML =
+    (gapV != null ? `A ${fmtMonth(last.m)} il patrimonio è <strong>${fmtE(last.real)}</strong>, ${gapV >= 0 ? 'sopra' : 'sotto'} la visione di <strong>${fmtE(Math.abs(gapV))}</strong> (${signed(last.real / last.vision - 1, fmtP)}). ` : '') +
+    `Da ${fmtMonth(first.m)} è passato da ${fmtE(first.real)} a ${fmtE(last.real)}: <strong>${signed(cagr, fmtP)} l'anno</strong> in media (risparmi inclusi). ` +
+    `Nel ${cur.year}: <strong>${signed(cur.growth, fmtE)}</strong>, di cui ${fmtE(cur.saving)} da risparmio e <strong>${signed(cur.ret, fmtE)}</strong> da rendimento e altre variazioni.`;
+
+  const tbody = document.querySelector('#tableWealth tbody');
+  tbody.innerHTML = '';
+  for (const y of [...years].reverse()) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${y.year}${y.partial ? `<div class="muted">fino a ${fmtMonth(y.lastMonth).split(' ')[0]}</div>` : ''}</td>`
+      + `<td>${fmtE(y.end)}</td><td>${y.vision != null ? fmtE(y.vision) : '—'}</td>`
+      + `<td class="${signClass(y.growth)}">${signed(y.growth, fmtE)}</td><td class="${signClass(y.growth)}">${signed(y.growthPct, fmtP)}</td>`
+      + `<td>${fmtE(y.saving)}</td><td class="${signClass(y.ret)}">${signed(y.ret, fmtE)}</td><td>${fmtE(y.div)}</td><td>${fmtE(y.gains)}</td>`;
+    tbody.appendChild(tr);
+  }
+  txt('w-note', `Dati esportati dal file Excel il ${fmtD(wealthData.updated)}. Crescita = patrimonio di fine anno meno quello di fine anno precedente (il primo anno parte da ${fmtMonth(first.m)}). "di cui rendimento" = crescita meno risparmio: include rendimenti, plusvalenze, dividendi reinvestiti e altre variazioni (es. spese straordinarie).`);
+
+  renderWealthChart();
+}
+
+function renderWealthChart() {
+  if (!wealthData) return;
+  const all = wealthData.months;
+  const pts = wealthRange > 0 ? all.slice(-wealthRange) : all;
+  chartWealth?.destroy();
+  chartWealth = new Chart(document.getElementById('chartWealth'), {
+    type: 'line',
+    data: {
+      labels: pts.map(x => `${x.m.slice(5)}/${x.m.slice(2, 4)}`),
+      datasets: [
+        { label: 'Realtà', data: pts.map(x => x.real), borderColor: '#4ade80', backgroundColor: '#4ade8022', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.2 },
+        { label: 'Visione', data: pts.map(x => x.vision ?? null), borderColor: '#9aa4b2', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#e7eaf0' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtE(c.parsed.y)}` } } },
+      scales: { y: { ticks: { color: '#9aa4b2', callback: v => fmtE(v) }, grid: { color: '#243046' } }, x: { ticks: { color: '#9aa4b2', maxTicksLimit: 10 }, grid: { display: false } } }
+    }
+  });
+}
+
+function initWealthFilters() {
+  document.querySelectorAll('#w-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#w-filters .filter-btn').forEach(x => x.classList.toggle('active', x === b));
+    wealthRange = Number(b.dataset.range);
+    renderWealthChart();
+  }));
+}
+
 function renderCharts(perf) {
   fullPerfData = perf;
   returnsCache = computeReturns(perf);
@@ -870,6 +983,7 @@ function wireForms(getData){
   initChartFilters();
   initPositionsMode();
   initHistoryFilters();
+  initWealthFilters();
   const base=await fetch('data.json').then(r=>r.json());
   benchData = await fetch('benchmark.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const getData=(reset=false)=> mergeData(base, reset?{transactions:[],market_snapshots:[]}:loadOverrides());
@@ -896,6 +1010,7 @@ function wireForms(getData){
     btn.addEventListener('click', () => {
       if (btn.dataset.tab === 'live' || (btn.dataset.tab === 'portfolio' && !loaded)) refresh();
       if (btn.dataset.tab === 'dividends') (loaded ? Promise.resolve() : refresh()).then(renderDividends);
+      if (btn.dataset.tab === 'wealth') renderWealth();
     });
   });
 })();

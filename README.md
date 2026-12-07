@@ -25,6 +25,12 @@ Modifica `data.json` manualmente.
 - `scripts/fetch_benchmark.py` scarica lo storico dell'ETF MSCI World (SWDA.MI) in `benchmark.json`
   (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi versamenti investiti nell'ETF.
 
+## Patrimonio (scheda "Patrimonio", solo con `?mb`)
+- `scripts/export_patrimonio.py` legge dal file Excel personale (fogli anno 2020, 2021, …) solo la tabella mensile:
+  realtà, visione, risparmio, plusvalenze, dividendi, e scrive `patrimonio.json`.
+- Dopo aver aggiornato l'Excel: doppio clic su `aggiorna_patrimonio.bat` (esporta, fa commit e push).
+- ⚠️ `patrimonio.json` è pubblico come tutto il repository.
+
 ## Dividendi (scheda "Dividendi", solo con `?mb`)
 - `scripts/fetch_dividends.py` scarica da Yahoo Finance date e importi dei dividendi dei titoli in `holdings.json`
   e scrive `dividends.json`. Lo esegue ogni notte la GitHub Action `.github/workflows/dividends.yml`
