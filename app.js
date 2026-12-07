@@ -717,9 +717,13 @@ async function renderAnalysis() {
   const diff = r.benchValue != null ? r.last.v - r.benchValue : null;
 
   txt('an-twr', fmtP(twr), twr);
-  txt('an-twr-sub', `Tu${per} · All-World ${bench == null ? 'n.d.' : fmtP(bench)}`);
+  const span = `dal ${fmtD(r.start.d)} a oggi (${r.days} ${r.days === 1 ? 'giorno' : 'giorni'})`;
+  const irrFrom = new Date(new Date(r.start.d).getTime() + 30 * DAY).toISOString().slice(0, 10);
+  txt('an-twr-sub', `${yearly ? 'Annualizzato' : 'Cumulato, non annualizzato'}, ${span} · All-World ${bench == null ? 'n.d.' : fmtP(bench)}`);
   txt('an-irr', r.irr == null ? '—' : fmtP(r.irr), r.irr);
-  txt('an-irr-sub', r.irr == null ? 'Calcolabile dopo 30 giorni' : `Annuo · All-World ${r.benchIrr == null ? 'n.d.' : fmtP(r.benchIrr)}`);
+  txt('an-irr-sub', r.irr == null
+    ? `Tasso annuo ${span.replace(' a oggi', '')}: visibile dal ${fmtD(irrFrom)} (servono 30 giorni)`
+    : `Tasso annuo, ${span} · All-World ${r.benchIrr == null ? 'n.d.' : fmtP(r.benchIrr)}`);
   txt('an-bench', r.benchValue == null ? 'n.d.' : fmtE(r.benchValue));
   txt('an-bench-sub', `Stessi soldi (${fmtE(r.invested)}) nelle stesse date in ${name}`);
   txt('an-diff', diff == null ? 'n.d.' : `${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}`, diff);
