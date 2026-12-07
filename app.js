@@ -472,19 +472,16 @@ function renderValueChart(perf) {
   const monthlyOnly = perf.filter(x => !x.period || x.period.length !== 4);
   const filtered = filterByRange(monthlyOnly, currentFilters.value);
   const labels = filtered.map(x => x.date);
-  const datasets = [
-    { label: 'Contribuzioni CUM (A)', data: filtered.map(x => x.contrib_cum), borderWidth: 2 },
-    { label: 'Valore Mercato (G)', data: filtered.map(x => x.market_value_gross), borderWidth: 2 }
-  ];
-  // Linea di confronto (solo vista ?mb): gli stessi versamenti investiti ogni mese nell'ETF MSCI World
-  const benchByDate = new Map((returnsCache?.series || []).map(s => [s.date, s.benchValue]));
-  if (isPrivateView() && benchData && benchByDate.size) {
-    datasets.push({ label: `Stessi versamenti in ${benchData.name}`, data: filtered.map(x => benchByDate.get(x.date) ?? null), borderWidth: 2, borderDash: [6, 4], borderColor: '#f59e0b', backgroundColor: '#f59e0b' });
-  }
   chartValue?.destroy();
   chartValue = new Chart(document.getElementById('chartValue'), {
     type: 'line',
-    data: { labels, datasets },
+    data: {
+      labels,
+      datasets: [
+        { label: 'Contribuzioni CUM (A)', data: filtered.map(x => x.contrib_cum), borderWidth: 2 },
+        { label: 'Valore Mercato (G)', data: filtered.map(x => x.market_value_gross), borderWidth: 2 }
+      ]
+    },
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: false } } }
   });
 }
