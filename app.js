@@ -337,9 +337,12 @@ async function renderDividends() {
     return;
   }
   const dv = computeDividends(holdingsCfg, dividendsData, lastPf);
-  // Storico per anno (quota fondo) con la stima dei prossimi 12 mesi riportata in quota fondo
-  divEstimateFund = dv.net * lastPf.share;
-  if (fullPerfData.length) renderDividendYears(fullPerfData);
+  // Storico per anno dal file Excel (patrimonio.json) con accanto la stima dei prossimi 12 mesi
+  divEstimate = dv.net;
+  try {
+    wealthData ??= await fetch('patrimonio.json', { cache: 'no-store' }).then(r => r.json());
+  } catch { /* senza Excel il grafico mostra solo la stima */ }
+  renderDividendYears(wealthData?.months || []);
   const txt = (id, t) => document.getElementById(id).textContent = t;
   txt('div-net', fmtE(dv.net));
   txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.value ? dv.net / lastPf.value : 0)} sul valore attuale`);
@@ -832,22 +835,25 @@ function renderReturns(perf) {
   });
 }
 
-// ---- Dividendi incassati per anno (dagli snapshot mensili) + stima prossimi 12 mesi ----
-let divEstimateFund = null; // dividendi netti stimati prossimi 12 mesi, quota fondo
+// ---- Dividendi incassati per anno (dal file Excel, patrimonio.json) + stima prossimi 12 mesi ----
+let divEstimate = null; // dividendi netti stimati prossimi 12 mesi (portafoglio intero)
 
-function renderDividendYears(perf) {
-  const snaps = monthlySnaps(perf);
+function renderDividendYears(months) {
   const byYear = new Map();
-  for (const s of snaps) byYear.set(s.date.slice(0, 4), (byYear.get(s.date.slice(0, 4)) || 0) + Number(s.dividends_net || 0));
-  const years = [...byYear.keys()].sort();
-  const lastMonth = snaps[snaps.length - 1].date.slice(5, 7);
-  const partial = lastMonth !== '12' ? years[years.length - 1] : null;
-  const labels = years.map(y => (y === partial ? `${y} (fino a ${fmtD(snaps[snaps.length - 1].date).slice(3, 5)}/${y.slice(2)})` : y));
+  for (const m of months) {
+    if (m.div == null) continue;
+    byYear.set(m.m.slice(0, 4), (byYear.get(m.m.slice(0, 4)) || 0) + m.div);
+  }
+  // Solo gli anni in cui l'Excel registra dividendi
+  const years = [...byYear.keys()].filter(y => byYear.get(y) > 0).sort();
+  const lastM = months.length ? months[months.length - 1].m : '';
+  const partial = lastM && lastM.slice(5) !== '12' ? lastM.slice(0, 4) : null;
+  const labels = years.map(y => (y === partial ? `${y} (fino a ${lastM.slice(5)}/${y.slice(2)})` : y));
   const values = years.map(y => byYear.get(y));
   const colors = years.map(y => (y === partial ? 'rgba(54,162,235,0.45)' : 'rgba(54,162,235,0.85)'));
-  if (divEstimateFund != null) {
+  if (divEstimate != null) {
     labels.push('Prossimi 12 mesi (stima)');
-    values.push(divEstimateFund);
+    values.push(divEstimate);
     colors.push('rgba(74,222,128,0.6)');
   }
 
@@ -857,13 +863,15 @@ function renderDividendYears(perf) {
     if (prev) growth.push(`${years[i]}${years[i] === partial ? ' (parziale)' : ''}: ${cur >= prev ? '+' : ''}${fmtP(cur / prev - 1)}`);
   }
   document.getElementById('divyears-note').textContent =
-    `Dividendi netti incassati dal fondo, somma degli snapshot mensili. Crescita sull'anno precedente: ${growth.join(' · ')}.` +
-    (divEstimateFund != null ? ` La barra verde è la stima dei prossimi 12 mesi (tabella sotto), riportata in quota fondo (× ${fmtP(lastPf?.share || 1)}) per confrontarla con gli anni passati.` : '');
+    `Dividendi incassati dal file Excel (fogli anno, colonne dividendi + dividendi Francia)` +
+    (wealthData ? `, esportato il ${fmtD(wealthData.updated)}` : '') + '.' +
+    (growth.length ? ` Crescita sull'anno precedente: ${growth.join(' · ')}.` : '') +
+    (divEstimate != null ? ` La barra verde è la stima netta dei prossimi 12 mesi (tabella sotto), sul portafoglio attuale.` : '');
 
   chartDivYears?.destroy();
   chartDivYears = new Chart(document.getElementById('chartDivYears'), {
     type: 'bar',
-    data: { labels, datasets: [{ label: 'Dividendi netti', data: values, backgroundColor: colors, borderRadius: 6 }] },
+    data: { labels, datasets: [{ label: 'Dividendi', data: values, backgroundColor: colors, borderRadius: 6 }] },
     options: {
       responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmtE(c.parsed.y) } } },
