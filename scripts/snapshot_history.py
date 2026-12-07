@@ -54,12 +54,17 @@ def compute(cfg: dict, prices: dict) -> dict:
     value = cost = daily = 0.0
     live = 0
     for h in cfg["holdings"]:
+        cost += h["cost_eur"]
+        # Liquidità nel conto (ticker CASH): vale sempre 1 € per unità
+        if h["ticker"] == "CASH":
+            value += h["qty"]
+            live += 1
+            continue
         p = prices.get(h["ticker"].upper())
         is_live = bool(p and p["price"] is not None)
         rate = 1 if h["currency"] == "EUR" else fx
         price = p["price"] if is_live else h["last_price"]
         value += h["qty"] * price * rate
-        cost += h["cost_eur"]
         if is_live and p["prev"] is not None:
             daily += (p["price"] - p["prev"]) * h["qty"] * rate
         live += is_live

@@ -7,7 +7,7 @@
     "Boursobank": 0.30,
     "Boursobank PEA": 0
   },
-  "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo.",
+  "note": "Posizioni del portafoglio. cost_eur = valore di carico totale in EUR; last_price = prezzo di riserva in valuta originale, usato se il foglio Google non restituisce il prezzo. Ticker CASH = liquidità nel conto (qty = euro, vale sempre 1).",
   "holdings": [
     {
       "name": "Poste Italiane",
@@ -305,6 +305,42 @@
       "currency": "EUR",
       "cost_eur": 913.9,
       "last_price": 7.08
+    },
+    {
+      "name": "Liquidità",
+      "ticker": "CASH",
+      "account": "Banca",
+      "qty": 0,
+      "currency": "EUR",
+      "cost_eur": 0,
+      "last_price": 1
+    },
+    {
+      "name": "Liquidità",
+      "ticker": "CASH",
+      "account": "Trade Republic",
+      "qty": 54.94,
+      "currency": "EUR",
+      "cost_eur": 54.94,
+      "last_price": 1
+    },
+    {
+      "name": "Liquidità",
+      "ticker": "CASH",
+      "account": "Boursobank",
+      "qty": 18.97,
+      "currency": "EUR",
+      "cost_eur": 18.97,
+      "last_price": 1
+    },
+    {
+      "name": "Liquidità",
+      "ticker": "CASH",
+      "account": "Boursobank PEA",
+      "qty": 15.81,
+      "currency": "EUR",
+      "cost_eur": 15.81,
+      "last_price": 1
     }
   ]
 }

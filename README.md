@@ -3,7 +3,7 @@
 Sito statico (GitHub Pages friendly) con due pagine:
 - `index.html` (pubblica, dati del fondo): Dashboard, Live, Portafoglio (quota fondo), Investitori, Performance (tabella A..I).
   Aprendo `index.html?mb` si viene rimandati a `mb.html`.
-- `mb.html` (dati reali): Portafoglio (totali veri e posizioni), Dividendi, Analisi (fondo vs MSCI World + patrimonio).
+- `mb.html` (dati reali): Portafoglio (totali veri e posizioni), Dividendi, Analisi (tu vs FTSE All-World).
   ⚠️ È solo "non linkata": i file JSON che usa sono comunque pubblici come tutto il repository.
 
 ## Dati
@@ -11,6 +11,7 @@ Modifica `data.json` manualmente.
 
 ## Portafoglio (scheda "Portafoglio" e "Live")
 - `holdings.json`: posizioni (ticker, conto, quantità, valuta, valore di carico in €, prezzo di riserva).
+  Le righe con ticker `CASH` sono la liquidità nei conti (qty = euro): aggiornale quando cambia.
 - Google Sheet, scheda `Prezzi`: colonne `Ticker | Prezzo | Chiusura ieri` con `GOOGLEFINANCE`, nella valuta originale.
   Includere la riga `CURRENCY:USDEUR` per il cambio. Il foglio deve essere condiviso "chiunque abbia il link".
 - Il sito converte in €, calcola valore, utile, P/L del giorno e quota fondo (`fund_share`).
@@ -21,13 +22,16 @@ Modifica `data.json` manualmente.
   riga a `history.json`. Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`.
 - Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
 
-## Rendimenti e confronto con l'indice (mb.html, scheda Analisi)
-- TWR e IRR (XIRR) del patrimonio calcolati da `patrimonio.json` (My_future_is_now) da gennaio 2023:
-  capitale iniziale = patrimonio di gennaio 2023, versamenti = colonna "risparmio" di ogni mese.
-- `scripts/fetch_benchmark.py` scarica lo storico dell'ETF MSCI World (SWDA.MI) in `benchmark.json`
-  (stessa GitHub Action notturna dei dividendi). Il sito simula gli stessi soldi investiti nell'ETF.
+## Analisi: tu vs FTSE All-World (mb.html, scheda Analisi)
+- `analisi.json`: data di partenza e movimenti, cioè solo soldi che entrano (+) o escono (−) dai conti:
+  `{"start": "2026-12-07", "movimenti": [["2026-12-15", 1000], ["2027-03-02", -500]]}`.
+  Compravendite, dividendi, tasse e commissioni NON sono movimenti.
+- Valore: `history.json` (chiusura di ogni sera) + valore live di oggi. Partenza = valore del portafoglio alla data di start.
+- TWR giornaliero (movimenti esclusi) e IRR (XIRR, dopo 30 giorni); sotto un anno si mostra il rendimento del periodo.
+- Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico in
+  `benchmark.json` (stessa GitHub Action notturna dei dividendi).
 
-## Patrimonio (mb.html, scheda Analisi)
+## Patrimonio da Excel (usato per i dividendi incassati per anno)
 - `scripts/export_patrimonio.py` legge dal file Excel personale (fogli anno 2020, 2021, …) solo la tabella mensile:
   realtà, visione, risparmio, plusvalenze, dividendi, e scrive `patrimonio.json`.
 - Dopo aver aggiornato l'Excel: doppio clic su `aggiorna_patrimonio.bat` (esporta, fa commit e push).

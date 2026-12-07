@@ -1,4 +1,4 @@
-"""Scarica da Yahoo Finance lo storico dei prezzi dell'ETF di confronto (MSCI World) e scrive benchmark.json.
+"""Scarica da Yahoo Finance lo storico dei prezzi dell'ETF di confronto (FTSE All-World) e scrive benchmark.json.
 
 Eseguito ogni notte dalla GitHub Action .github/workflows/dividends.yml (o a mano: python scripts/fetch_benchmark.py).
 """
@@ -11,10 +11,10 @@ import yfinance as yf
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "benchmark.json"
 
-# iShares Core MSCI World UCITS ETF (Acc), quotato in EUR su Borsa Italiana: i dividendi sono già reinvestiti nel prezzo
-SYMBOL = "SWDA.MI"
-NAME = "MSCI World (ETF SWDA)"
-START = "2022-12-01"  # un mese prima del primo snapshot in data.json
+# Vanguard FTSE All-World UCITS ETF (Acc), quotato in EUR su Xetra: i dividendi sono già reinvestiti nel prezzo
+SYMBOL = "VWCE.DE"
+NAME = "FTSE All-World (VWCE)"
+START = "2022-12-01"
 
 
 def main():

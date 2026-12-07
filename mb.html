@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-8" />
+  <link rel="stylesheet" href="styles.css?v=20261207-9" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body data-page="mb">
@@ -135,100 +135,54 @@
     </section>
 
     <section id="analysis" class="panel">
-      <h2 class="section-title">Patrimonio vs mercato</h2>
-      <div >
-      <div class="card verdict-card" id="ret-verdict-card">
-        <h2 id="ret-verdict-title">Valutazione</h2>
-        <p id="ret-verdict"></p>
+      <div class="card verdict-card" id="an-verdict-card">
+        <h2 id="an-verdict-title">Tu vs FTSE All-World</h2>
+        <p id="an-verdict"></p>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi kpi-perf">
-          <div class="kpi-label">📐 Rendimento patrimonio TWR (annuo)</div>
-          <div class="kpi-value" id="ret-twr">—</div>
-          <div class="kpi-sub" id="ret-twr-sub">—</div>
+          <div class="kpi-label">📐 TWR (rendimento investimenti)</div>
+          <div class="kpi-value" id="an-twr">—</div>
+          <div class="kpi-sub" id="an-twr-sub">—</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">💶 Rendimento dei soldi IRR (annuo)</div>
-          <div class="kpi-value" id="ret-irr">—</div>
-          <div class="kpi-sub" id="ret-irr-sub">—</div>
+          <div class="kpi-label">💶 IRR (rendimento dei soldi)</div>
+          <div class="kpi-value" id="an-irr">—</div>
+          <div class="kpi-sub" id="an-irr-sub">—</div>
         </div>
         <div class="kpi">
-          <div class="kpi-label">🌍 MSCI World TWR (annuo)</div>
-          <div class="kpi-value" id="ret-bench">—</div>
-          <div class="kpi-sub" id="ret-bench-sub">—</div>
+          <div class="kpi-label">🌍 Valore se tutto in All-World</div>
+          <div class="kpi-value" id="an-bench">—</div>
+          <div class="kpi-sub" id="an-bench-sub">—</div>
         </div>
         <div class="kpi kpi-live">
-          <div class="kpi-label">⚖️ Patrimonio vs stessi soldi in MSCI World</div>
-          <div class="kpi-value" id="ret-diff">—</div>
-          <div class="kpi-sub" id="ret-diff-sub">—</div>
+          <div class="kpi-label">⚖️ Differenza</div>
+          <div class="kpi-value" id="an-diff">—</div>
+          <div class="kpi-sub" id="an-diff-sub">—</div>
         </div>
       </div>
 
       <div class="card">
-        <h2>Rendimento cumulato: Patrimonio vs MSCI World</h2>
-        <div class="chart-container"><canvas id="chartReturns"></canvas></div>
-        <p class="muted">Dati: tabella mensile di My_future_is_now (patrimonio "realtà" e "risparmio"), da gennaio 2023: prima di allora il risparmio non è registrato ogni mese e nel 2022 c'è la ristrutturazione. TWR (time-weighted): misura solo l'andamento del patrimonio, togliendo l'effetto dei risparmi versati. IRR: quanto hanno reso i soldi, tenendo conto di quando sono entrati. Confronto: il patrimonio di gennaio 2023 e ogni risparmio mensile investiti in <span id="ret-bench-name">ETF MSCI World</span> (prezzi Yahoo Finance, aggiornati ogni notte). Il patrimonio include anche strumenti non di borsa (es. Natixis, Sogecap), quindi il confronto è indicativo.</p>
-      </div>
-              </div>
-      <h2 class="section-title">Patrimonio</h2>
-      <div class="card verdict-card" id="w-verdict-card">
-        <h2 id="w-verdict-title">Patrimonio</h2>
-        <p id="w-verdict"></p>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi kpi-live">
-          <div class="kpi-label">🏛️ Patrimonio</div>
-          <div class="kpi-value" id="w-real">—</div>
-          <div class="kpi-sub" id="w-real-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">🎯 Rispetto alla visione</div>
-          <div class="kpi-value" id="w-vision">—</div>
-          <div class="kpi-sub" id="w-vision-sub">—</div>
-        </div>
-        <div class="kpi kpi-perf">
-          <div class="kpi-label">📈 Crescita da inizio anno</div>
-          <div class="kpi-value" id="w-ytd">—</div>
-          <div class="kpi-sub" id="w-ytd-sub">—</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">💶 Risparmio e dividendi anno</div>
-          <div class="kpi-value" id="w-saving">—</div>
-          <div class="kpi-sub" id="w-saving-sub">—</div>
-        </div>
+        <h2>Rendimento cumulato (TWR)</h2>
+        <div class="chart-container"><canvas id="chartAnalysis"></canvas></div>
       </div>
 
       <div class="card">
-        <div class="card-header">
-          <h2>Realtà vs visione</h2>
-          <div class="chart-filters" id="w-filters">
-            <button class="filter-btn" data-range="12">1A</button>
-            <button class="filter-btn" data-range="36">3A</button>
-            <button class="filter-btn active" data-range="0">MAX</button>
-          </div>
-        </div>
-        <div class="chart-container"><canvas id="chartWealth"></canvas></div>
-      </div>
-
-      <div class="card">
-        <h2>Anno per anno</h2>
+        <h2>Movimenti</h2>
         <div class="table-wrap">
-          <table id="tableWealth">
-            <thead><tr>
-              <th>Anno</th><th>Patrimonio fine anno</th><th>Visione</th><th>Crescita €</th><th>Crescita %</th><th>di cui risparmio</th><th>di cui rendimento</th><th>Dividendi</th><th>Plusvalenze</th>
-            </tr></thead>
+          <table id="tableMovements">
+            <thead><tr><th>Data</th><th>Importo</th><th>Quote VWCE equivalenti</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <p class="muted" id="w-note"></p>
+        <p class="muted" id="an-note"></p>
       </div>
     </section>
 
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-8"></script>
+  <script src="app.js?v=20261207-9"></script>
 </body>
 </html>
