@@ -49,26 +49,28 @@ def fetch_prices() -> dict:
 
 
 def compute(cfg: dict, prices: dict) -> dict:
-    """Stessa logica di computePortfolio in app.js."""
+    """Stessa logica di computePortfolio in app.js: titoli e liquidità separati."""
     fx = (prices.get(FX_TICKER) or {}).get("price") or cfg["usd_eur_fallback"]
-    value = cost = daily = 0.0
+    invested = cash = cost = daily = 0.0
     live = 0
     for h in cfg["holdings"]:
-        cost += h["cost_eur"]
-        # Liquidità nel conto (ticker CASH): vale sempre 1 € per unità
+        # Liquidità nel conto (ticker CASH): vale sempre 1 € per unità, non ha carico né utile
         if h["ticker"] == "CASH":
-            value += h["qty"]
+            cash += h["qty"]
             live += 1
             continue
+        cost += h["cost_eur"]
         p = prices.get(h["ticker"].upper())
         is_live = bool(p and p["price"] is not None)
         rate = 1 if h["currency"] == "EUR" else fx
         price = p["price"] if is_live else h["last_price"]
-        value += h["qty"] * price * rate
+        invested += h["qty"] * price * rate
         if is_live and p["prev"] is not None:
             daily += (p["price"] - p["prev"]) * h["qty"] * rate
         live += is_live
-    return {"v": round(value, 2), "c": round(cost, 2), "p": round(daily, 2), "live": live, "n": len(cfg["holdings"])}
+    # v = totale (titoli + liquidità, usato dall'Analisi), i = solo titoli (grafico Andamento), c = carico titoli
+    return {"v": round(invested + cash, 2), "i": round(invested, 2), "c": round(cost, 2), "p": round(daily, 2),
+            "live": live, "n": len(cfg["holdings"])}
 
 
 def main():
@@ -81,10 +83,10 @@ def main():
     history = json.loads(OUTPUT.read_text(encoding="utf-8")) if OUTPUT.exists() else {"items": []}
     # Una sola riga per giorno: se lo script gira più volte nello stesso giorno, vale l'ultima
     items = [i for i in history["items"] if i["d"] != today]
-    items.append({"d": today, "v": snap["v"], "c": snap["c"], "p": snap["p"]})
+    items.append({"d": today, "v": snap["v"], "i": snap["i"], "c": snap["c"], "p": snap["p"]})
     items.sort(key=lambda i: i["d"])
     OUTPUT.write_text(json.dumps({"items": items}, separators=(",", ":")).replace("},{", "},\n{") + "\n", encoding="utf-8")
-    print(f"{today}: valore {snap['v']} €, carico {snap['c']} €, oggi {snap['p']} € ({snap['live']}/{snap['n']} prezzi live)")
+    print(f"{today}: totale {snap['v']} €, titoli {snap['i']} €, carico {snap['c']} €, oggi {snap['p']} € ({snap['live']}/{snap['n']} prezzi live)")
 
 
 if __name__ == "__main__":

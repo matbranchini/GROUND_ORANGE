@@ -79,9 +79,13 @@ function computePortfolio(cfg, prices) {
     return { ...h, live, priceEur, avgEur: h.cost_eur / h.qty, value, gain, gainPct: h.cost_eur ? gain / h.cost_eur : 0, daily };
   }).sort((a, b) => b.value - a.value);
   const sum = k => rows.reduce((t, r) => t + r[k], 0);
-  const value = sum('value'), cost = sum('cost_eur'), daily = sum('daily');
+  const value = sum('value'), daily = sum('daily');
+  // Liquidità (righe CASH) separata dai titoli: carico, utile e quota fondo riguardano solo i titoli
+  const cash = rows.filter(r => r.ticker === CASH_TICKER).reduce((t, r) => t + r.value, 0);
+  const invested = value - cash;
+  const cost = rows.filter(r => r.ticker !== CASH_TICKER).reduce((t, r) => t + r.cost_eur, 0);
   const share = Number(cfg.fund_share || 1);
-  return { rows, value, cost, gain: value - cost, daily, share, fx, fundValue: value * share, fundDaily: daily * share, liveCount: rows.filter(r => r.live).length };
+  return { rows, value, invested, cash, cost, gain: invested - cost, daily, share, fx, fundValue: invested * share, fundDaily: daily * share, liveCount: rows.filter(r => r.live).length };
 }
 
 let holdingsCfg = null;
@@ -115,7 +119,9 @@ function renderHistory() {
   const { pf, k } = histCtx;
   const today = localToday();
   // Il punto di oggi viene dal calcolo live, così la linea arriva sempre al valore attuale
-  const all = historyData.items.filter(i => i.d < today).concat([{ d: today, v: pf.value, c: pf.cost }]);
+  // Andamento: solo titoli (i = investito; le righe vecchie senza "i" non avevano liquidità)
+  const all = historyData.items.filter(i => i.d < today).map(i => ({ d: i.d, v: i.i ?? i.v, c: i.c }))
+    .concat([{ d: today, v: pf.invested, c: pf.cost }]);
   const span = daysBetween(all[0].d, today);
 
   // Mostra solo i periodi per cui c'è abbastanza storico
@@ -226,13 +232,15 @@ function renderPortfolio(pf) {
   // Vista pubblica: totali già moltiplicati per la quota fondo; con ?mb i totali reali
   const full = isPrivateView();
   const k = full ? 1 : pf.share;
-  set('pf-value', fmtE(pf.value * k));
+  // Pagina pubblica: solo titoli × quota fondo. mb: totale (titoli + liquidità) con il dettaglio
+  set('pf-value', fmtE(full ? pf.value : pf.invested * k));
   set('pf-fund', full ? `Quota fondo (${fmtP(pf.share)}): ${fmtE(pf.fundValue)}` : `Quota fondo (${fmtP(pf.share)})`);
+  if (full) set('pf-split', `Investito ${fmtE(pf.invested)} · Liquidità ${fmtE(pf.cash)}`);
   set('pf-cost', fmtE(pf.cost * k));
   set('pf-gain', fmtE(pf.gain * k), pf.gain);
   set('pf-gain-pct', fmtP(pf.cost ? pf.gain / pf.cost : 0), pf.gain);
   set('pf-daily', fmtE(pf.daily * k), pf.daily);
-  set('pf-daily-pct', fmtP(pf.value - pf.daily ? pf.daily / (pf.value - pf.daily) : 0), pf.daily);
+  set('pf-daily-pct', fmtP(pf.invested - pf.daily ? pf.daily / (pf.invested - pf.daily) : 0), pf.daily);
   document.getElementById('pf-status').textContent =
     `Prezzi live: ${pf.liveCount}/${pf.rows.length} titoli · aggiornato ${new Date().toLocaleString('it-IT')}` +
     (full && pf.liveCount < pf.rows.length ? ' · * = prezzo di riserva (ticker non trovato nel foglio)' : '');
@@ -354,7 +362,7 @@ async function renderDividends() {
   renderDividendYears(wealthData?.months || []);
   const txt = (id, t) => document.getElementById(id).textContent = t;
   txt('div-net', fmtE(dv.net));
-  txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.value ? dv.net / lastPf.value : 0)} sul valore attuale`);
+  txt('div-net-yield', `Rendimento netto ${fmtP(lastPf.invested ? dv.net / lastPf.invested : 0)} sul valore investito`);
   txt('div-gross', fmtE(dv.gross));
   txt('div-tax', `Tasse stimate ${fmtE(dv.gross - dv.net)}`);
   const next = dv.rows[0];
