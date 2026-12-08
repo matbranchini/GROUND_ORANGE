@@ -262,15 +262,6 @@
       "last_price": 38.12
     },
     {
-      "name": "WisdomTree Copper",
-      "ticker": "DA_VERIFICARE",
-      "account": "Trade Republic",
-      "qty": 1.940052,
-      "currency": "EUR",
-      "cost_eur": 84.13,
-      "last_price": 43.36
-    },
-    {
       "name": "ASE Technology",
       "ticker": "NYSE:ASX",
       "account": "Trade Republic",

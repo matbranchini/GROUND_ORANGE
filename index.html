@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207-17" />
+  <link rel="stylesheet" href="styles.css?v=20261208-5" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>if (new URLSearchParams(location.search).has('mb')) location.replace('mb.html');</script>
 </head>
@@ -162,20 +162,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <h2>Andamento <span id="hist-chg" class="hist-chg"></span></h2>
-          <div class="chart-filters" id="hist-filters">
-            <button class="filter-btn" data-range="30">1M</button>
-            <button class="filter-btn" data-range="182">6M</button>
-            <button class="filter-btn" data-range="365">1A</button>
-            <button class="filter-btn active" data-range="0">MAX</button>
-          </div>
-        </div>
-        <div class="chart-container"><canvas id="chartHistory"></canvas></div>
-        <p class="muted" id="hist-note"></p>
-      </div>
-
       <div class="card live-info-card">
         <p class="muted" id="pf-status"></p>
         <button id="refresh-pf-btn" class="btn-refresh">🔄 Aggiorna</button>
@@ -221,6 +207,6 @@
   </main>
 
   <footer class="footer"><span class="muted">Ground Orange</span></footer>
-  <script src="app.js?v=20261207-17"></script>
+  <script src="app.js?v=20261208-5"></script>
 </body>
 </html>

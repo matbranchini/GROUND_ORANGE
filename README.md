@@ -18,22 +18,30 @@ Modifica `data.json` manualmente.
   Se un ticker non è nel foglio usa `last_price`.
 
 ## Storico giornaliero (grafico "Andamento" nella scheda Portafoglio)
-- `scripts/snapshot_history.py` calcola il valore del portafoglio (stessi dati e calcoli del sito) e aggiunge una
-  riga a `history.json`. Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`.
-- Se meno dell'80% dei prezzi è live, il giorno non viene salvato.
+- `scripts/snapshot_history.py` calcola il valore del portafoglio (quantità e liquidità di `holdings.json`) alla
+  chiusura dell'ultima seduta conclusa, con le chiusure di Yahoo Finance (cambio USD/EUR incluso), e scrive la riga
+  di quella seduta in `history.json`. Seduta conclusa = oggi dopo le 22:30 italiane, altrimenti il giorno feriale
+  precedente: la data è giusta anche se la GitHub Action parte con ore di ritardo.
+- Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`. Sedute saltate
+  negli ultimi 7 giorni vengono recuperate; i festivi (nessuna chiusura) vengono saltati.
+- Se meno dell'80% dei titoli ha un prezzo Yahoo, il giorno non viene salvato. Il foglio Google serve solo al valore
+  live del sito (differenze minime, soprattutto per il cambio).
 
 ## Analisi: tu vs FTSE All-World (mb.html, scheda Analisi)
 - `analisi.json`: data di partenza e movimenti, cioè solo soldi che entrano (+) o escono (−) dai conti:
   `{"start": "2026-12-07", "movimenti": [["2026-12-15", 1000], ["2027-03-02", -500]]}`.
   Compravendite, dividendi, tasse e commissioni NON sono movimenti.
-- Valore: `history.json` (chiusura di ogni sera) + valore live di oggi. Partenza = valore del portafoglio alla data di start.
+- Valore: solo chiusure. `history.json` (chiusura di ogni seduta) e chiusura dell'indice della stessa seduta, fino
+  all'ultima data presente in entrambi; niente valori live. Partenza = valore del portafoglio alla data di start.
 - TWR giornaliero (movimenti esclusi) e IRR (XIRR, dopo 30 giorni); sotto un anno si mostra il rendimento del periodo.
 - Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico in
-  `benchmark.json` (stessa GitHub Action notturna dei dividendi).
+  `benchmark.json` (sia nella GitHub Action dello storico sia in quella dei dividendi).
 
 ## Annate congelate GOaa (mb.html, scheda Analisi)
-- All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) in
-  `vintages.json` come `GOaa` (es. GO26): stesse quantità per sempre. A mano: `python scripts/snapshot_history.py --freeze`.
+- All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) alla chiusura
+  di quella seduta in `vintages.json` come `GOaa` (es. GO26): stesse quantità per sempre. Se la Action del 31/12
+  slitta a gennaio, il recupero delle sedute mancanti congela comunque alla data giusta.
+  A mano: `python scripts/snapshot_history.py --freeze` (congela l'ultima seduta conclusa).
 - Ogni sera (GitHub Action) ogni titolo dell'annata si rivaluta con i prezzi di Yahoo Finance, indipendenti dal foglio
   Google: valore al congelamento × variazione del prezzo (corretto per split) e, per i titoli in USD, del cambio.
   Funziona anche per titoli poi venduti e tolti dal foglio. Liquidità fissa, dividendi non contati.

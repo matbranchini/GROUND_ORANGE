@@ -103,7 +103,7 @@ let chartAccounts;
 
 // ---- Storico giornaliero (history.json, aggiornato ogni sera dalla GitHub Action) ----
 let historyData = null;
-let histRange = 'YTD'; // mb.html: 1D 5D 1M 6M YTD 1Y 5Y MAX (default YTD); index.html: giorni ("30", "182", "365", "0" = MAX)
+let histRange = 'YTD'; // 1D 5D 1M 6M YTD 1Y 5Y MAX (default YTD); grafico Andamento solo in mb.html
 let histCtx = null;
 let chartHist;
 const localToday = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD nel fuso locale
@@ -112,11 +112,10 @@ const addMonths = (s, n) => { const d = new Date(s); d.setMonth(d.getMonth() + n
 // Punti {d: 'YYYY-MM-DD', ...} ordinati: restituisce quelli del periodo scelto.
 // 1D/5D = ultime 1/5 sedute; per gli altri periodi il primo punto è l'ultimo prima dell'inizio (base del confronto).
 function rangeFilter(points, range) {
-  if (!points.length || range === 'MAX' || range === '0') return points;
+  if (!points.length || range === 'MAX') return points;
   if (range === '1D') return points.slice(-2);
   if (range === '5D') return points.slice(-6);
   const today = localToday();
-  if (/^\d+$/.test(range)) return points.filter(p => p.d >= addDays(today, -Number(range)));
   const cutoff = { '1M': addMonths(today, -1), '6M': addMonths(today, -6), '1Y': addMonths(today, -12), '5Y': addMonths(today, -60), YTD: today.slice(0, 4) + '-01-01' }[range];
   const i = points.findIndex(p => p.d >= cutoff);
   if (i < 0) return points.slice(-1);
@@ -131,49 +130,43 @@ async function loadHistory() {
 
 function renderHistory() {
   if (!histCtx || !historyData) return;
-  const { pf, k } = histCtx;
+  const { pf } = histCtx;
   const today = localToday();
-  // Il punto di oggi viene dal calcolo live, così la linea arriva sempre al valore attuale
-  // Andamento: solo titoli (i = investito; le righe vecchie senza "i" non avevano liquidità)
-  const all = historyData.items.filter(i => i.d < today).map(i => ({ d: i.d, v: i.i ?? i.v, c: i.c }))
-    .concat([{ d: today, v: pf.invested, c: pf.cost }]);
+  // Il punto di oggi viene dal calcolo live, così la linea arriva sempre al valore attuale.
+  // v = solo titoli (i; le righe vecchie senza "i" non avevano liquidità), t = totale con liquidità
+  const all = historyData.items.filter(i => i.d < today).map(i => ({ d: i.d, v: i.i ?? i.v, c: i.c, t: i.v }))
+    .concat([{ d: today, v: pf.invested, c: pf.cost, t: pf.value }]);
   const span = daysBetween(all[0].d, today);
-
-  // index.html (periodi in giorni): mostra solo i periodi per cui c'è abbastanza storico
-  if (!isPrivateView()) {
-    document.querySelectorAll('#hist-filters .filter-btn').forEach(b => {
-      const r = Number(b.dataset.range);
-      b.hidden = r > 0 && span < r;
-    });
-    if (Number(histRange) > 0 && span < Number(histRange)) histRange = '0';
-  }
   document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.range === histRange));
 
   const pts = rangeFilter(all, histRange);
   const first = pts[0], last = pts[pts.length - 1];
-  const chg = (last.v - first.v) * k;
+  const chg = last.v - first.v;
   const chgEl = document.getElementById('hist-chg');
   chgEl.textContent = pts.length > 1 ? `${chg >= 0 ? '+' : ''}${fmtE(chg)} (${chg >= 0 ? '+' : ''}${fmtP(first.v ? last.v / first.v - 1 : 0)})` : '';
   chgEl.className = 'hist-chg ' + signClass(chg);
   document.getElementById('hist-note').textContent = pts.length > 1
-    ? `Storico giornaliero dal ${fmtD(all[0].d)}, aggiornato ogni sera dopo la chiusura di Wall Street. Linea tratteggiata = valore di carico.`
+    ? `Storico giornaliero dal ${fmtD(all[0].d)}, aggiornato ogni sera dopo la chiusura di Wall Street. ` +
+      'Linea blu = totale con liquidità, area = investito (titoli), tratteggiata = valore di carico. La variazione in alto è dei soli titoli.'
     : `Storico in costruzione dal ${fmtD(all[0].d)}: il grafico si riempie un punto ogni sera.`;
 
   const color = chg >= 0 ? '#4ade80' : '#f87171';
   const label = d => (span > 365 ? fmtD(d) : fmtD(d).slice(0, 5));
+  const pr = pts.length > 40 ? 0 : 3;
   chartHist?.destroy();
   chartHist = new Chart(document.getElementById('chartHistory'), {
     type: 'line',
     data: {
       labels: pts.map(i => label(i.d)),
       datasets: [
-        { label: 'Valore', data: pts.map(i => i.v * k), borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.2, borderWidth: 2, pointRadius: pts.length > 40 ? 0 : 3 },
-        { label: 'Carico', data: pts.map(i => i.c * k), borderColor: '#9aa4b2', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+        { label: 'Totale (con liquidità)', data: pts.map(i => i.t), borderColor: '#4f8cff', backgroundColor: '#4f8cff', fill: false, tension: 0.2, borderWidth: 2, pointRadius: pr },
+        { label: 'Investito', data: pts.map(i => i.v), borderColor: color, backgroundColor: color + '22', fill: true, tension: 0.2, borderWidth: 2, pointRadius: pr },
+        { label: 'Carico', data: pts.map(i => i.c), borderColor: '#9aa4b2', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtE(c.parsed.y)}` } } },
+      plugins: { legend: { labels: { color: '#e7eaf0' } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtE(c.parsed.y)}` } } },
       scales: {
         y: { beginAtZero: false, ticks: { color: '#9aa4b2', callback: v => fmtE(v) }, grid: { color: '#243046' } },
         x: { ticks: { color: '#9aa4b2', maxTicksLimit: 8 }, grid: { display: false } }
@@ -183,7 +176,6 @@ function renderHistory() {
 }
 
 function initHistoryFilters() {
-  if (!isPrivateView()) histRange = '0';
   document.querySelectorAll('#hist-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
     histRange = b.dataset.range;
     renderHistory();
@@ -263,8 +255,8 @@ function renderPortfolio(pf) {
     `Prezzi live: ${pf.liveCount}/${pf.rows.length} titoli · aggiornato ${new Date().toLocaleString('it-IT')}` +
     (full && pf.liveCount < pf.rows.length ? ' · * = prezzo di riserva (ticker non trovato nel foglio)' : '');
 
-  histCtx = { pf, k };
-  loadHistory().then(renderHistory);
+  histCtx = { pf };
+  if (document.getElementById('chartHistory')) loadHistory().then(renderHistory); // grafico Andamento solo in mb.html
   if (!isPrivateView()) return;
 
   renderPositionsTable(pf.rows);
@@ -648,13 +640,14 @@ function xirr(flows) {
   return (lo + hi) / 2;
 }
 
-function computeAnalysis(cfg, history, pf) {
-  const today = localToday();
-  // Valori di chiusura dalla data di partenza, più il valore live di oggi
-  const points = history.items.filter(i => i.d >= cfg.start && i.d < today).map(i => ({ d: i.d, v: i.v }));
-  if (pf) points.push({ d: today, v: pf.value });
-  if (!points.length) return null;
-  const moves = (cfg.movimenti || []).map(([d, a]) => ({ d, a: Number(a) })).filter(m => m.d > points[0].d && m.d <= today);
+function computeAnalysis(cfg, history, range) {
+  // Solo chiusure: valori serali di history.json fino all'ultima data che ha anche la chiusura dell'indice
+  const lastBench = benchData?.prices?.length ? benchData.prices[benchData.prices.length - 1][0] : null;
+  const all = history.items.filter(i => i.d >= cfg.start && (!lastBench || i.d <= lastBench)).map(i => ({ d: i.d, v: i.v }));
+  if (!all.length) return null;
+  // Periodo scelto (1D…MAX): il primo punto è la chiusura di partenza del periodo, come un investimento fatto quel giorno
+  const points = rangeFilter(all, range);
+  const moves = (cfg.movimenti || []).map(([d, a]) => ({ d, a: Number(a) })).filter(m => m.d > points[0].d && m.d <= points[points.length - 1].d);
   const flowOn = d => moves.filter(m => m.d === d).reduce((t, m) => t + m.a, 0);
 
   const start = points[0];
@@ -683,7 +676,7 @@ function computeAnalysis(cfg, history, pf) {
   const flows = [[start.d, -start.v], ...moves.map(m => [m.d, -m.a])];
   const days = daysBetween(start.d, last.d);
   return {
-    start, last, days, series, moveRows, invested, benchValue, pStart, pLast,
+    start, last, days, series, moveRows, invested, benchValue, pStart, pLast, isStart: start.d === all[0].d, firstDay: all[0].d, total: all.length,
     twr: twr - 1, bench: pStart && pLast ? pLast / pStart - 1 : null,
     // L'IRR ha senso solo dopo qualche settimana: prima il tasso annuo esplode su piccole variazioni
     irr: days >= 30 ? xirr([...flows, [last.d, last.v]]) : null,
@@ -701,7 +694,14 @@ async function renderAnalysis() {
     document.getElementById('an-verdict').textContent = 'analisi.json o history.json non disponibili.';
     return;
   }
-  const r = computeAnalysis(analysisData, historyData, lastPf);
+  renderAnalysisView();
+}
+
+// Riquadri, verdetto, movimenti e grafico dell'Analisi sul periodo scelto con i pulsanti (1D…MAX)
+function renderAnalysisView() {
+  if (!analysisData || !historyData) return;
+  document.querySelectorAll('#an-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.range === anRange));
+  const r = computeAnalysis(analysisData, historyData, anRange);
   const name = benchData?.name || 'FTSE All-World';
   const txt = (id, t, v) => { const el = document.getElementById(id); el.textContent = t; el.className = el.className.replace(/\b(positive|negative)\b/g, '').trim() + (v != null ? ' ' + signClass(v) : ''); };
   if (!r) {
@@ -716,33 +716,39 @@ async function renderAnalysis() {
   const diff = r.benchValue != null ? r.last.v - r.benchValue : null;
 
   txt('an-twr', fmtP(twr), twr);
-  const span = `dal ${fmtD(r.start.d)} a oggi (${r.days} ${r.days === 1 ? 'giorno' : 'giorni'})`;
-  const irrFrom = new Date(new Date(r.start.d).getTime() + 30 * DAY).toISOString().slice(0, 10);
-  txt('an-twr-sub', `${yearly ? 'Annualizzato' : 'Cumulato, non annualizzato'}, ${span} · All-World ${bench == null ? 'n.d.' : fmtP(bench)}`);
+  const span = `${anRange}: dal ${fmtD(r.start.d)} alla chiusura del ${fmtD(r.last.d)} (${r.days} ${r.days === 1 ? 'giorno' : 'giorni'})`;
+  const irrFrom = new Date(new Date(r.firstDay).getTime() + 30 * DAY).toISOString().slice(0, 10);
+  txt('an-twr-sub', `${yearly ? 'Annualizzato' : 'Cumulato, non annualizzato'} · ${span} · All-World ${bench == null ? 'n.d.' : fmtP(bench)}`);
   txt('an-irr', r.irr == null ? '—' : fmtP(r.irr), r.irr);
-  txt('an-irr-sub', r.irr == null
-    ? `Tasso annuo ${span.replace(' a oggi', '')}: visibile dal ${fmtD(irrFrom)} (servono 30 giorni)`
-    : `Tasso annuo, ${span} · All-World ${r.benchIrr == null ? 'n.d.' : fmtP(r.benchIrr)}`);
+  txt('an-irr-sub', r.irr != null
+    ? `Tasso annuo · ${span} · All-World ${r.benchIrr == null ? 'n.d.' : fmtP(r.benchIrr)}`
+    : daysBetween(r.firstDay, r.last.d) >= 30
+      ? `Periodo ${anRange} troppo breve per un tasso annuo (servono almeno 30 giorni): scegli un periodo più lungo`
+      : `Tasso annuo: visibile dal ${fmtD(irrFrom)} (servono 30 giorni di storico)`);
   txt('an-bench', r.benchValue == null ? 'n.d.' : fmtE(r.benchValue));
-  txt('an-bench-sub', `Stessi soldi (${fmtE(r.invested)}) nelle stesse date in ${name}`);
+  txt('an-bench-sub', `Stessi soldi (${fmtE(r.invested)}) nelle stesse date in ${name}, ${span}`);
   txt('an-diff', diff == null ? 'n.d.' : `${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}`, diff);
-  txt('an-diff-sub', diff == null ? '' : `Tu ${fmtE(r.last.v)} vs All-World ${fmtE(r.benchValue)}`);
+  txt('an-diff-sub', diff == null ? '' : `Tu ${fmtE(r.last.v)} vs All-World ${fmtE(r.benchValue)} · ${span}`);
 
   const card = document.getElementById('an-verdict-card');
   const title = document.getElementById('an-verdict-title');
   const el = document.getElementById('an-verdict');
-  if (r.series.length < 2) {
+  if (r.total < 2) {
     title.textContent = 'Analisi appena iniziata';
     card.className = 'card verdict-card';
     el.innerHTML = `Partenza il <strong>${fmtD(r.start.d)}</strong> con <strong>${fmtE(r.start.v)}</strong> (valore del portafoglio, liquidità inclusa). ` +
-      `Da qui ogni giorno confrontiamo il tuo portafoglio con gli stessi soldi investiti in ${name}. I primi risultati da domani.`;
+      `Da qui, a ogni chiusura serale, confrontiamo il tuo portafoglio con gli stessi soldi investiti in ${name}. Il primo confronto dopo la prossima chiusura.`;
+  } else if (r.series.length < 2) {
+    title.textContent = `Nessuna chiusura nel periodo ${anRange}`;
+    card.className = 'card verdict-card';
+    el.innerHTML = `L'ultima chiusura disponibile è del <strong>${fmtD(r.last.d)}</strong>: scegli un periodo più lungo.`;
   } else {
     const gap = twr - bench;
     const ahead = gap > 0.001, behind = gap < -0.001;
-    title.textContent = ahead ? '✅ Stai battendo l\'All-World' : behind ? '⚠️ Stai facendo peggio dell\'All-World' : '➖ In linea con l\'All-World';
+    title.textContent = (ahead ? '✅ Stai battendo l\'All-World' : behind ? '⚠️ Stai facendo peggio dell\'All-World' : '➖ In linea con l\'All-World') + ` (${anRange})`;
     card.className = 'card verdict-card ' + (ahead ? 'positive' : behind ? 'negative' : '');
-    el.innerHTML = `Dal <strong>${fmtD(r.start.d)}</strong> (${r.days} giorni) i tuoi investimenti hanno reso <strong>${fmtP(twr)}</strong>${per}, ` +
-      `l'All-World <strong>${fmtP(bench)}</strong>. Con gli stessi soldi in ${name} oggi avresti <strong>${fmtE(r.benchValue)}</strong> invece di <strong>${fmtE(r.last.v)}</strong>: ` +
+    el.innerHTML = `Dal <strong>${fmtD(r.start.d)}</strong> alla chiusura del <strong>${fmtD(r.last.d)}</strong> (${r.days} giorni) i tuoi investimenti hanno reso <strong>${fmtP(twr)}</strong>${per}, ` +
+      `l'All-World <strong>${fmtP(bench)}</strong>. Con gli stessi soldi (${fmtE(r.invested)}) in ${name} avresti <strong>${fmtE(r.benchValue)}</strong> invece di <strong>${fmtE(r.last.v)}</strong>: ` +
       `<strong>${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}</strong> per te.`;
   }
 
@@ -751,13 +757,13 @@ async function renderAnalysis() {
   const rows = [{ d: r.start.d, a: r.start.v, units: r.pStart ? r.start.v / r.pStart : 0, start: true }, ...r.moveRows];
   for (const m of rows) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${fmtD(m.d)}${m.start ? '<div class="muted">partenza</div>' : ''}</td>`
+    tr.innerHTML = `<td>${fmtD(m.d)}${m.start ? `<div class="muted">${r.isStart ? 'partenza' : 'inizio periodo ' + anRange}</div>` : ''}</td>`
       + `<td class="${m.start ? '' : signClass(m.a)}">${m.start ? '' : m.a >= 0 ? '+' : '−'}${fmtE(Math.abs(m.a))}</td>`
       + `<td>${m.units.toLocaleString('it-IT', { maximumFractionDigits: 4 })}</td>`;
     tbody.appendChild(tr);
   }
   document.getElementById('an-note').textContent =
-    `Valore: portafoglio di holdings.json (titoli + liquidità) a ogni chiusura serale, più il valore live di oggi. ` +
+    `Valore: portafoglio di holdings.json (titoli + liquidità) alla chiusura di ogni seduta, indice alla stessa chiusura (niente valori live). ` +
     `Movimenti: solo soldi che entrano (+) o escono (−) dai conti, registrati in analisi.json come ["AAAA-MM-GG", importo]. ` +
     `Compravendite, dividendi, tasse e commissioni non sono movimenti: fanno parte del rendimento. ` +
     `TWR = rendimento degli investimenti senza l'effetto dei movimenti; IRR = rendimento annuo dei soldi, tenendo conto di quando sono entrati.`;
@@ -766,19 +772,17 @@ async function renderAnalysis() {
   renderAnalysisChart();
 }
 
-// Grafico TWR cumulato nel periodo scelto: entrambe le linee ripartono da 0% all'inizio del periodo
+// Grafico TWR cumulato nel periodo scelto: entrambe le linee partono da 0% all'inizio del periodo
 let anRange = 'YTD';
 let analysisCache = null;
 
 function renderAnalysisChart() {
   if (!analysisCache) return;
   const { r, name } = analysisCache;
-  document.querySelectorAll('#an-filters .filter-btn').forEach(b => b.classList.toggle('active', b.dataset.range === anRange));
-  const pts = rangeFilter(r.series, anRange);
-  const b0 = pts[0];
-  const rebase = (v, v0) => (v == null || v0 == null ? null : ((1 + v) / (1 + v0) - 1) * 100);
-  const you = pts.map(x => rebase(x.twr, b0.twr));
-  const idx = pts.map(x => rebase(x.bench, b0.bench));
+  const pts = r.series;
+  const pct = v => (v == null ? null : v * 100);
+  const you = pts.map(x => pct(x.twr));
+  const idx = pts.map(x => pct(x.bench));
   const chgEl = document.getElementById('an-chg');
   if (pts.length > 1) {
     const y = you[you.length - 1], b = idx[idx.length - 1];
@@ -810,7 +814,7 @@ function renderAnalysisChart() {
 function initAnalysisFilters() {
   document.querySelectorAll('#an-filters .filter-btn').forEach(b => b.addEventListener('click', () => {
     anRange = b.dataset.range;
-    renderAnalysisChart();
+    renderAnalysisView();
   }));
 }
 
@@ -822,8 +826,9 @@ let vtSelected = null;
 let chartVintage;
 
 function computeVintage(name, v) {
-  // Solo i valori serali calcolati dalla GitHub Action con i prezzi Yahoo (stessa fonte per ogni giorno)
-  const pts = (historyData?.items || []).filter(i => i.d >= v.date && i.go?.[name] != null).map(i => ({ d: i.d, real: i.v, frozen: i.go[name] }));
+  // Solo i valori serali calcolati dalla GitHub Action con i prezzi Yahoo, fino all'ultima chiusura dell'indice
+  const lastBench = benchData?.prices?.length ? benchData.prices[benchData.prices.length - 1][0] : null;
+  const pts = (historyData?.items || []).filter(i => i.d >= v.date && (!lastBench || i.d <= lastBench) && i.go?.[name] != null).map(i => ({ d: i.d, real: i.v, frozen: i.go[name] }));
   if (!pts.length) return null;
   const moves = (analysisData?.movimenti || []).map(([d, a]) => ({ d, a: Number(a) }));
   const p0 = benchPrice(pts[0].d, false);
