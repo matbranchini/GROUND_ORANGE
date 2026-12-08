@@ -94,3 +94,7 @@ button{cursor:pointer}
 #tablePortfolio td .muted{font-size:11px;margin-top:2px}
 #tablePortfolio td:first-child{white-space:normal;min-width:180px}
 @media (max-width: 768px){#tablePortfolio td:first-child{min-width:130px;max-width:150px}}
+
+/* Righe posizioni cliccabili: aprono Google Finance */
+tr.row-link { cursor: pointer; }
+tr.row-link:hover td { background: rgba(79, 140, 255, 0.08); }

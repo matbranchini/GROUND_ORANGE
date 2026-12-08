@@ -194,6 +194,12 @@ const sortValue = (r, key) => {
   return r[key];
 };
 
+// Google Finance usa TITOLO:BORSA (es. PST:BIT), i nostri ticker sono BORSA:TITOLO; la liquidità non ha pagina
+const googleFinanceUrl = ticker => {
+  const [exchange, symbol] = String(ticker).split(':');
+  return symbol ? `https://www.google.com/finance/quote/${encodeURIComponent(symbol)}:${encodeURIComponent(exchange)}` : null;
+};
+
 function renderPositionsTable(rows = pfRows) {
   pfRows = rows;
   const sorted = [...rows].sort((a, b) => {
@@ -212,6 +218,12 @@ function renderPositionsTable(rows = pfRows) {
   for (const r of sorted) {
     const prev = r.value - r.daily;
     const tr = document.createElement('tr');
+    const gUrl = googleFinanceUrl(r.ticker);
+    if (gUrl) {
+      tr.className = 'row-link';
+      tr.title = 'Apri su Google Finance';
+      tr.addEventListener('click', () => window.open(gUrl, '_blank', 'noopener'));
+    }
     tr.innerHTML = `<td>${r.name}${r.live ? '' : ' *'}<div class="muted">${r.account} · ${r.ticker}</div></td>`
       + `<td class="${signClass(r.daily)}">${fmt(r.daily, prev ? r.daily / prev : 0)}</td>`
       + `<td class="${signClass(r.gain)}">${fmt(r.gain, r.gainPct)}</td>`
