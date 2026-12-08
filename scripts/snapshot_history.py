@@ -12,6 +12,7 @@ Eseguito ogni sera da .github/workflows/history.yml (o a mano: python scripts/sn
 Annate: alla seduta dell'ultimo giorno feriale dell'anno il portafoglio (titoli + liquidità) viene congelato come
 GOaa (es. GO26). Da lì ogni titolo si rivaluta con le chiusure Yahoo (anche se poi lo vendi), la liquidità resta
 fissa, i dividendi non si contano. Per crearne una a mano: python scripts/snapshot_history.py --freeze
+Per ricostruire sedute passate (con le quantità attuali): python scripts/snapshot_history.py --backfill 2026-11-26
 """
 import argparse
 import json
@@ -169,6 +170,7 @@ def value_vintage(v: dict, closes: dict, day: str) -> float:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--freeze", action="store_true", help="congela l'ultima seduta come annata GOaa del suo anno")
+    ap.add_argument("--backfill", metavar="AAAA-MM-GG", help="ricostruisce le sedute mancanti da questa data (quantità attuali)")
     args = ap.parse_args()
 
     cfg = json.loads(HOLDINGS.read_text(encoding="utf-8"))
@@ -180,6 +182,12 @@ def main():
     done = {i["d"] for i in history["items"]}
     since = max(session - timedelta(days=BACKFILL_DAYS), date.fromisoformat(max(done)) if done else session - timedelta(days=1))
     days = sorted({d.isoformat() for d in weekdays_between(since, session)} | {session.isoformat()})
+    if args.backfill:  # solo le sedute passate mancanti, con le quantità attuali; le righe già salvate restano come sono
+        start = date.fromisoformat(args.backfill) - timedelta(days=1)
+        days = sorted(d.isoformat() for d in weekdays_between(start, session) if d.isoformat() not in done)
+        if not days:
+            print("Nessuna seduta mancante da ricostruire")
+            return
 
     symbols = {s for h in holdings if h["ticker"] != "CASH" and (s := yahoo_symbol(h))}
     symbols |= {h["yahoo"] for v in vintages.values() for h in v["holdings"] if h.get("yahoo")}
