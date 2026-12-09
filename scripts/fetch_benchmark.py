@@ -3,7 +3,7 @@
 Eseguito ogni notte dalla GitHub Action .github/workflows/dividends.yml (o a mano: python scripts/fetch_benchmark.py).
 """
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -26,15 +26,7 @@ def main():
     today = now.date().isoformat()
     if now.hour < 18:  # Xetra chiude alle 17:30: prima la barra di oggi è un prezzo live, non una chiusura
         closes.pop(today, None)
-    # La mattina dopo Yahoo lascia a volte vuota la chiusura di ieri: la ricava dall'ultima barra oraria del giorno
-    recent = t.history(start=(now.date() - timedelta(days=10)).isoformat(), interval="60m", auto_adjust=False)
-    last_hour = {}
-    for d, c in recent["Close"].items():
-        if c == c:
-            last_hour[d.date().isoformat()] = round(float(c), 4)
-    for d, c in last_hour.items():
-        if d < today:
-            closes.setdefault(d, c)
+    # Solo chiusure ufficiali: se Yahoo non ha ancora pubblicato quella di ieri, la seduta arriva alla run successiva
     prices = [[d, c] for d, c in sorted(closes.items())]
     if len(prices) < 100:
         raise SystemExit(f"Storico {SYMBOL} troppo corto ({len(prices)} giorni): benchmark.json non aggiornato")

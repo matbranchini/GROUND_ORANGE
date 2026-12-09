@@ -19,11 +19,13 @@ Modifica `data.json` manualmente.
 
 ## Storico giornaliero (grafico "Andamento" nella scheda Portafoglio)
 - `scripts/snapshot_history.py` calcola il valore del portafoglio (quantità e liquidità di `holdings.json`) alla
-  chiusura dell'ultima seduta conclusa, con le chiusure di Yahoo Finance (cambio USD/EUR incluso), e scrive la riga
-  di quella seduta in `history.json`. Seduta conclusa = oggi dopo le 22:30 italiane, altrimenti il giorno feriale
-  precedente: la data è giusta anche se la GitHub Action parte con ore di ritardo.
-- Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`. Sedute saltate
-  negli ultimi 7 giorni vengono recuperate; i festivi (nessuna chiusura) vengono saltati.
+  chiusura dell'ultima seduta conclusa, solo con chiusure ufficiali di Yahoo Finance (cambio USD/EUR incluso, mai
+  prezzi intraday), e scrive la riga di quella seduta in `history.json`. Seduta conclusa = oggi dopo le 22:30
+  italiane, altrimenti il giorno feriale precedente: la data è giusta anche se la GitHub Action parte con ore di ritardo.
+- Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`. Se un titolo ha
+  scambiato ma Yahoo non ne ha ancora pubblicato la chiusura (titoli europei la mattina dopo), la seduta viene
+  rimandata alla run successiva. Sedute mancanti negli ultimi 7 giorni vengono recuperate; i festivi (nessuna
+  chiusura) vengono saltati.
 - Se meno dell'80% dei titoli ha un prezzo Yahoo, il giorno non viene salvato. Il foglio Google serve solo al valore
   live del sito (differenze minime, soprattutto per il cambio).
 
@@ -34,8 +36,8 @@ Modifica `data.json` manualmente.
 - Valore: solo chiusure. `history.json` (chiusura di ogni seduta) e chiusura dell'indice della stessa seduta, fino
   all'ultima data presente in entrambi; niente valori live. Partenza = valore del portafoglio alla data di start.
 - TWR giornaliero (movimenti esclusi) e IRR (XIRR, dopo 30 giorni); sotto un anno si mostra il rendimento del periodo.
-- Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico in
-  `benchmark.json` (sia nella GitHub Action dello storico sia in quella dei dividendi).
+- Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico delle
+  chiusure ufficiali in `benchmark.json` (sia nella GitHub Action dello storico sia in quella dei dividendi).
 
 ## Annate congelate GOaa (mb.html, scheda Analisi)
 - All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) alla chiusura

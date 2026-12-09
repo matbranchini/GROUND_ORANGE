@@ -1,12 +1,13 @@
 """Salva in history.json il valore del portafoglio alla chiusura dell'ultima seduta conclusa e gestisce le
 annate congelate (vintages.json).
 
-Prezzi: chiusure giornaliere di Yahoo Finance (corrette per split). Così la riga ha sempre la data della seduta
-e il prezzo di chiusura giusto, a qualunque ora parta la GitHub Action (spesso parte con ore di ritardo).
-Il foglio Google resta solo per il valore live del sito.
+Prezzi: solo chiusure ufficiali giornaliere di Yahoo Finance (corrette per split), mai prezzi intraday. Così la
+riga ha sempre la data della seduta e il prezzo di chiusura giusto, a qualunque ora parta la GitHub Action (spesso
+parte con ore di ritardo). Il foglio Google resta solo per il valore live del sito.
 Seduta conclusa = oggi se sono passate le 22:30 italiane (dopo la chiusura di Wall Street), altrimenti il giorno
-feriale precedente. Sedute saltate negli ultimi 7 giorni vengono recuperate; i giorni in cui nessun titolo ha una
-chiusura (festivi) vengono saltati.
+feriale precedente. Se un titolo ha scambiato nella seduta ma Yahoo non ne ha ancora pubblicato la chiusura (succede
+ai titoli europei la mattina dopo), la seduta non viene salvata e la riprova la run successiva. Sedute mancanti
+negli ultimi 7 giorni vengono recuperate; i giorni in cui nessun titolo ha una chiusura (festivi) vengono saltati.
 Eseguito ogni sera da .github/workflows/history.yml (o a mano: python scripts/snapshot_history.py).
 
 Annate: alla seduta dell'ultimo giorno feriale dell'anno il portafoglio (titoli + liquidità) viene congelato come
@@ -39,29 +40,27 @@ def yahoo_symbol(h: dict):
     return h.get("yahoo") or to_yahoo(h["ticker"])
 
 
-def yahoo_closes(symbols: set, start: str, fill_from: str) -> dict:
-    """Chiusure giornaliere Yahoo (corrette per split, non per dividendi) da start a oggi: {simbolo: [(data, close)]}.
-    Yahoo a volte lascia vuota la chiusura dell'ultima seduta (succede ai titoli europei la mattina dopo):
-    da fill_from i buchi si riempiono con l'ultima barra oraria del giorno."""
+def yahoo_closes(symbols: set, start: str, check_from: str):
+    """Chiusure ufficiali giornaliere Yahoo (corrette per split, non per dividendi) da start a oggi.
+    Ritorna ({simbolo: [(data, close)]}, {simbolo: {date in attesa}}): una data è in attesa se da check_from il titolo
+    ha barre orarie quel giorno ma Yahoo non ne ha ancora pubblicato la chiusura (titoli europei la mattina dopo)."""
     import yfinance as yf
-    out = {}
+    out, pending = {}, {}
     for s in sorted(symbols):
         try:
             t = yf.Ticker(s)
             hist = t.history(start=start, interval="1d", auto_adjust=False)
             daily = {d.date().isoformat(): float(c) for d, c in hist["Close"].items() if c == c and c > 0}
-            hourly = t.history(start=fill_from, interval="60m", auto_adjust=False)
-            last_hour = {}
-            for d, c in hourly["Close"].items():
-                if c == c and c > 0:
-                    last_hour[d.date().isoformat()] = float(c)
-            for d, c in last_hour.items():
-                daily.setdefault(d, c)
+            hourly = t.history(start=check_from, interval="60m", auto_adjust=False)
+            last_close = max(daily, default="")
+            # Solo dopo l'ultima chiusura pubblicata: un buco in mezzo è un dato mancante di Yahoo, non un'attesa
+            pending[s] = {d.date().isoformat() for d, c in hourly["Close"].items()
+                          if c == c and c > 0 and d.date().isoformat() > last_close}
             out[s] = sorted(daily.items())
         except Exception as e:  # un titolo senza dati non deve bloccare gli altri
             print(f"Yahoo {s}: {e}")
-            out[s] = []
-    return out
+            out[s], pending[s] = [], set()
+    return out, pending
 
 
 def close_at(series: list, day: str):
@@ -180,8 +179,10 @@ def main():
 
     session = last_session(datetime.now(ZoneInfo("Europe/Rome")))
     done = {i["d"] for i in history["items"]}
-    since = max(session - timedelta(days=BACKFILL_DAYS), date.fromisoformat(max(done)) if done else session - timedelta(days=1))
-    days = sorted({d.isoformat() for d in weekdays_between(since, session)} | {session.isoformat()})
+    # Tutte le sedute mancanti della finestra (anche quelle rimandate perché la chiusura non era ancora pubblicata)
+    window = weekdays_between(session - timedelta(days=BACKFILL_DAYS), session) if done else []
+    missing = {d.isoformat() for d in window} - done
+    days = sorted({d for d in missing if d > min(done)} | {session.isoformat()})
     if args.backfill:  # solo le sedute passate mancanti, con le quantità attuali; le righe già salvate restano come sono
         start = date.fromisoformat(args.backfill) - timedelta(days=1)
         days = sorted(d.isoformat() for d in weekdays_between(start, session) if d.isoformat() not in done)
@@ -193,11 +194,14 @@ def main():
     symbols |= {h["yahoo"] for v in vintages.values() for h in v["holdings"] if h.get("yahoo")}
     symbols.add(YAHOO_FX)
     first = min([days[0]] + [v["date"] for v in vintages.values()])
-    closes = yahoo_closes(symbols, (date.fromisoformat(first) - timedelta(days=14)).isoformat(),
-                          (date.fromisoformat(days[0]) - timedelta(days=4)).isoformat())
+    closes, pending = yahoo_closes(symbols, (date.fromisoformat(first) - timedelta(days=14)).isoformat(), days[0])
 
     items = {i["d"]: i for i in history["items"]}
     for day in days:
+        waiting = sorted(s for s, p in pending.items() if day in p)
+        if waiting:
+            print(f"{day}: chiusura ufficiale non ancora pubblicata per {', '.join(waiting)}, rimandato alla prossima run")
+            continue
         invested, cash, priced, n, fresh = value_on(holdings, closes, day)
         d = date.fromisoformat(day)
         name = f"GO{d.year % 100:02d}"
