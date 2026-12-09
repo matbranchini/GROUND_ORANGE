@@ -36,6 +36,9 @@ Modifica `data.json` manualmente.
 - Valore: solo chiusure. `history.json` (chiusura di ogni seduta) e chiusura dell'indice della stessa seduta, fino
   all'ultima data presente in entrambi; niente valori live. Partenza = valore del portafoglio alla data di start.
 - TWR giornaliero (movimenti esclusi) e IRR (XIRR, dopo 30 giorni); sotto un anno si mostra il rendimento del periodo.
+- Investor gap = IRR − TWR annuo: misura quanto il tempismo dei movimenti ti aiuta (+) o ti costa (−); è zero senza
+  movimenti. Effetto timing in € = valore reale − valore se partenza e movimenti fossero cresciuti al tasso costante
+  del TWR del periodo.
 - Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico delle
   chiusure ufficiali in `benchmark.json` (sia nella GitHub Action dello storico sia in quella dei dividendi).
 

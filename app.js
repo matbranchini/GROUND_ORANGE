@@ -687,12 +687,21 @@ function computeAnalysis(cfg, history, range) {
   const invested = start.v + moves.reduce((t, m) => t + m.a, 0);
   const flows = [[start.d, -start.v], ...moves.map(m => [m.d, -m.a])];
   const days = daysBetween(start.d, last.d);
+  // Valore "neutro": partenza e movimenti cresciuti tutti allo stesso tasso costante del TWR del periodo.
+  // Il valore reale equivale a farli crescere all'IRR, quindi la differenza è il guadagno/costo del tempismo.
+  const grow = d => (days > 0 ? Math.pow(twr, daysBetween(d, last.d) / days) : 1);
+  const neutral = start.v * twr + moves.reduce((t, m) => t + m.a * grow(m.d), 0);
+  const irr = days >= 30 ? xirr([...flows, [last.d, last.v]]) : null;
   return {
     start, last, days, series, moveRows, invested, benchValue, pStart, pLast, isStart: start.d === all[0].d, firstDay: all[0].d, total: all.length,
     twr: twr - 1, bench: pStart && pLast ? pLast / pStart - 1 : null,
     // L'IRR ha senso solo dopo qualche settimana: prima il tasso annuo esplode su piccole variazioni
-    irr: days >= 30 ? xirr([...flows, [last.d, last.v]]) : null,
-    benchIrr: days >= 30 && benchValue ? xirr([...flows, [last.d, benchValue]]) : null
+    irr,
+    benchIrr: days >= 30 && benchValue ? xirr([...flows, [last.d, benchValue]]) : null,
+    // Investor gap: IRR − TWR, entrambi annui sullo stesso periodo (zero se non ci sono movimenti)
+    gap: irr != null && days > 0 ? irr - (Math.pow(twr, 365.25 / days) - 1) : null,
+    timing: last.v - neutral,
+    hasMoves: moves.length > 0
   };
 }
 
@@ -737,6 +746,13 @@ function renderAnalysisView() {
     : daysBetween(r.firstDay, r.last.d) >= 30
       ? `Periodo ${anRange} troppo breve per un tasso annuo (servono almeno 30 giorni): scegli un periodo più lungo`
       : `Tasso annuo: visibile dal ${fmtD(irrFrom)} (servono 30 giorni di storico)`);
+  const signed = (v, f) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${f(Math.abs(v))}`;
+  const timing = r.hasMoves ? r.timing : 0;
+  const gapMsg = !r.hasMoves ? 'nessun movimento nel periodo, quindi nullo per definizione'
+    : r.gap == null ? `% annua visibile con almeno 30 giorni di periodo`
+    : r.gap < -0.005 ? 'il tempismo dei movimenti ti costa' : r.gap > 0.005 ? 'il tempismo dei movimenti ti aiuta' : 'neutro, i movimenti non pesano';
+  txt('an-gap', r.gap == null ? (r.hasMoves ? '—' : fmtP(0)) : `${signed(r.gap, fmtP)} l'anno`, r.hasMoves ? r.gap : null);
+  txt('an-gap-sub', `IRR − TWR annuo: ${gapMsg} · Effetto timing ${signed(timing, fmtE)} · ${span}`);
   txt('an-bench', r.benchValue == null ? 'n.d.' : fmtE(r.benchValue));
   txt('an-bench-sub', `Stessi soldi (${fmtE(r.invested)}) nelle stesse date in ${name}, ${span}`);
   txt('an-diff', diff == null ? 'n.d.' : `${diff >= 0 ? '+' : '−'}${fmtE(Math.abs(diff))}`, diff);
@@ -778,7 +794,8 @@ function renderAnalysisView() {
     `Valore: portafoglio di holdings.json (titoli + liquidità) alla chiusura di ogni seduta, indice alla stessa chiusura (niente valori live). ` +
     `Movimenti: solo soldi che entrano (+) o escono (−) dai conti, registrati in analisi.json come ["AAAA-MM-GG", importo]. ` +
     `Compravendite, dividendi, tasse e commissioni non sono movimenti: fanno parte del rendimento. ` +
-    `TWR = rendimento degli investimenti senza l'effetto dei movimenti; IRR = rendimento annuo dei soldi, tenendo conto di quando sono entrati.`;
+    `TWR = rendimento degli investimenti senza l'effetto dei movimenti; IRR = rendimento annuo dei soldi, tenendo conto di quando sono entrati. ` +
+    `Investor gap = IRR − TWR annuo; effetto timing = valore reale − valore se tutti i soldi fossero cresciuti al tasso costante del TWR.`;
 
   analysisCache = { r, name };
   renderAnalysisChart();
