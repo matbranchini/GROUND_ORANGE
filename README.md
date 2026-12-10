@@ -27,6 +27,12 @@ Modifica `data.json` manualmente.
   Il tentativo del mattino recupera le sedute mancanti, anche se l'esecuzione serale non è partita o Yahoo non
   aveva ancora pubblicato tutte le chiusure. Il recupero copre gli ultimi 7 giorni; i festivi (nessuna chiusura)
   vengono saltati.
+- Il sabato alle 10:43 UTC c'è un controllo extra dei 7 giorni di calendario precedenti (oggi escluso).
+  Prova a recuperare le righe mancanti del portafoglio con le quantità attuali, senza riscrivere le righe già
+  presenti, e aggiorna VWCE. Dopo aver pubblicato i recuperi, verifica le date nei calendari dei mercati:
+  basta un mercato aperto tra quelli del portafoglio per aspettarsi una riga, mentre per VWCE vale Xetra.
+  Weekend e festivi di mercato non sono buchi; eventuali chiusure ancora mancanti fanno fallire il controllo
+  con le date nei log di GitHub Actions.
 - Se meno dell'80% dei titoli ha un prezzo Yahoo, il giorno non viene salvato. Il foglio Google serve solo al valore
   live del sito (differenze minime, soprattutto per il cambio).
 

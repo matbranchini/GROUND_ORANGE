@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "30 21 * * 1-5" # lun-ven alle 21:30 UTC, dopo la chiusura di Wall Street
     - cron: "17 7 * * 2-6" # mar-sab alle 07:17 UTC, recupero della seduta precedente
+    - cron: "43 10 * * 6" # sab alle 10:43 UTC, controllo dei 7 giorni precedenti
   workflow_dispatch: # pulsante "Run workflow" nella scheda Actions
 
 permissions:
@@ -12,13 +13,21 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      WEEKLY_CHECK: ${{ github.event_name == 'schedule' && github.event.schedule == '43 10 * * 6' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install yfinance # chiusure Yahoo per storico e annate congelate
-      - run: python scripts/snapshot_history.py
+      - name: Aggiorna o recupera le sedute mancanti
+        run: |
+          if [ "$WEEKLY_CHECK" = "true" ]; then
+            python scripts/snapshot_history.py --backfill "$(TZ=Europe/Rome date -d '7 days ago' +%F)"
+          else
+            python scripts/snapshot_history.py
+          fi
       - run: python scripts/fetch_benchmark.py # chiusura VWCE della stessa seduta, per l'Analisi
       - name: Commit history.json
         run: |
@@ -27,3 +36,8 @@ jobs:
           git add history.json benchmark.json
           git add vintages.json 2>/dev/null || true
           git diff --cached --quiet || (git commit -m "Aggiorna storico portafoglio" && git pull --rebase && git push)
+      - name: Verifica le chiusure degli ultimi 7 giorni
+        if: ${{ !cancelled() && env.WEEKLY_CHECK == 'true' }}
+        run: |
+          pip install exchange-calendars
+          python scripts/check_weekly_closes.py
