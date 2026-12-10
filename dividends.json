@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "items": {
     "BIT:PST": {
       "yahoo": "PST.MI",
@@ -265,9 +265,9 @@
       "ex_date": "2026-12-09",
       "pay_date": "2026-12-29",
       "last_amount": 0.084,
-      "last_date": "2026-09-02",
-      "ttm_amount": 0.252,
-      "payments_per_year": 3,
+      "last_date": "2026-12-09",
+      "ttm_amount": 0.336,
+      "payments_per_year": 4,
       "history": [
         [
           "2026-03-12",
@@ -280,8 +280,13 @@
         [
           "2026-09-02",
           0.084
+        ],
+        [
+          "2026-12-09",
+          0.084
         ]
-      ]
+      ],
+      "ex_date_estimated": "2027-03-10"
     },
     "NASDAQ:QCOM": {
       "yahoo": "QCOM",
