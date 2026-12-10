@@ -22,10 +22,11 @@ Modifica `data.json` manualmente.
   chiusura dell'ultima seduta conclusa, solo con chiusure ufficiali di Yahoo Finance (cambio USD/EUR incluso, mai
   prezzi intraday), e scrive la riga di quella seduta in `history.json`. Seduta conclusa = oggi dopo le 22:30
   italiane, altrimenti il giorno feriale precedente: la data è giusta anche se la GitHub Action parte con ore di ritardo.
-- Lo esegue dal lunedì al venerdì alle 21:30 UTC la GitHub Action `.github/workflows/history.yml`. Se un titolo ha
-  scambiato ma Yahoo non ne ha ancora pubblicato la chiusura (titoli europei la mattina dopo), la seduta viene
-  rimandata alla run successiva. Sedute mancanti negli ultimi 7 giorni vengono recuperate; i festivi (nessuna
-  chiusura) vengono saltati.
+- La GitHub Action `.github/workflows/history.yml` è programmata dal lunedì al venerdì alle 21:30 UTC, con un
+  secondo tentativo dal martedì al sabato alle 07:17 UTC (08:17 in Italia con l'ora solare, 09:17 con l'ora legale).
+  Il tentativo del mattino recupera le sedute mancanti, anche se l'esecuzione serale non è partita o Yahoo non
+  aveva ancora pubblicato tutte le chiusure. Il recupero copre gli ultimi 7 giorni; i festivi (nessuna chiusura)
+  vengono saltati.
 - Se meno dell'80% dei titoli ha un prezzo Yahoo, il giorno non viene salvato. Il foglio Google serve solo al valore
   live del sito (differenze minime, soprattutto per il cambio).
 
@@ -41,6 +42,7 @@ Modifica `data.json` manualmente.
   del TWR del periodo.
 - Confronto: stessi soldi nelle stesse date nell'ETF VWCE. `scripts/fetch_benchmark.py` scarica lo storico delle
   chiusure ufficiali in `benchmark.json` (sia nella GitHub Action dello storico sia in quella dei dividendi).
+  Se un download non contiene alcune chiusure già pubblicate nel sito, lo script le conserva e lo segnala nei log.
 
 ## Annate congelate GOaa (mb.html, scheda Analisi)
 - All'ultimo giorno feriale dell'anno `snapshot_history.py` congela il portafoglio (titoli + liquidità) alla chiusura

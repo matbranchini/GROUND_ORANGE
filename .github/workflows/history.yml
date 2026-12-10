@@ -3,6 +3,7 @@ name: Aggiorna storico portafoglio
 on:
   schedule:
     - cron: "30 21 * * 1-5" # lun-ven alle 21:30 UTC, dopo la chiusura di Wall Street
+    - cron: "17 7 * * 2-6" # mar-sab alle 07:17 UTC, recupero della seduta precedente
   workflow_dispatch: # pulsante "Run workflow" nella scheda Actions
 
 permissions:
