@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "items": {
     "BIT:PST": {
       "yahoo": "PST.MI",
@@ -348,7 +348,7 @@
       "yahoo": "AVGO",
       "currency": "USD",
       "ex_date": "2026-12-21",
-      "pay_date": "2026-09-30",
+      "pay_date": "2026-12-31",
       "last_amount": 0.65,
       "last_date": "2026-09-21",
       "ttm_amount": 2.6,
