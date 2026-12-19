@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "items": {
     "BIT:PST": {
       "yahoo": "PST.MI",
@@ -320,15 +320,11 @@
     "AMS:VHYL": {
       "yahoo": "VHYL.AS",
       "currency": "EUR",
-      "last_amount": 0.451924,
-      "last_date": "2026-09-17",
-      "ttm_amount": 2.023219,
+      "last_amount": 0.496062,
+      "last_date": "2026-12-17",
+      "ttm_amount": 2.127041,
       "payments_per_year": 4,
       "history": [
-        [
-          "2025-12-18",
-          0.39224
-        ],
         [
           "2026-03-19",
           0.372566
@@ -340,6 +336,10 @@
         [
           "2026-09-17",
           0.451924
+        ],
+        [
+          "2026-12-17",
+          0.496062
         ]
       ],
       "ex_date_estimated": "2027-03-18"
@@ -379,15 +379,11 @@
     "AMS:VEMT": {
       "yahoo": "VEMT.AS",
       "currency": "EUR",
-      "last_amount": 0.21803,
-      "last_date": "2026-11-19",
-      "ttm_amount": 2.185825,
+      "last_amount": 0.18811,
+      "last_date": "2026-12-17",
+      "ttm_amount": 2.194388,
       "payments_per_year": 12,
       "history": [
-        [
-          "2025-12-18",
-          0.179547
-        ],
         [
           "2026-01-15",
           0.157334
@@ -431,9 +427,13 @@
         [
           "2026-11-19",
           0.21803
+        ],
+        [
+          "2026-12-17",
+          0.18811
         ]
       ],
-      "ex_date_estimated": "2026-12-19"
+      "ex_date_estimated": "2027-01-16"
     },
     "NYSE:ASX": {
       "yahoo": "ASX",
