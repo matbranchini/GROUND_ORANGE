@@ -1,0 +1,393 @@
+{
+ "GO26": {
+  "date": "2026-12-31",
+  "value": 87053.84,
+  "holdings": [
+   {
+    "name": "Poste Italiane",
+    "ticker": "BIT:PST",
+    "account": "Banca",
+    "qty": 380,
+    "currency": "EUR",
+    "yahoo": "PST.MI",
+    "value_eur": 9439.2,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Intesa Sanpaolo",
+    "ticker": "BIT:ISP",
+    "account": "Banca",
+    "qty": 1500,
+    "currency": "EUR",
+    "yahoo": "ISP.MI",
+    "value_eur": 8788.5,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Generali",
+    "ticker": "BIT:G",
+    "account": "Banca",
+    "qty": 180,
+    "currency": "EUR",
+    "yahoo": "G.MI",
+    "value_eur": 8303.4,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Azimut Holding",
+    "ticker": "BIT:AZM",
+    "account": "Banca",
+    "qty": 201,
+    "currency": "EUR",
+    "yahoo": "AZM.MI",
+    "value_eur": 7493.28,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Advanced Micro Devices",
+    "ticker": "NASDAQ:AMD",
+    "account": "Banca",
+    "qty": 15,
+    "currency": "USD",
+    "yahoo": "AMD",
+    "value_eur": 6601.35,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Enel",
+    "ticker": "BIT:ENEL",
+    "account": "Banca",
+    "qty": 650,
+    "currency": "EUR",
+    "yahoo": "ENEL.MI",
+    "value_eur": 6550.7,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Okta",
+    "ticker": "NASDAQ:OKTA",
+    "account": "Banca",
+    "qty": 10,
+    "currency": "USD",
+    "yahoo": "OKTA",
+    "value_eur": 2349.41,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "SoFi Technologies",
+    "ticker": "NASDAQ:SOFI",
+    "account": "Banca",
+    "qty": 150,
+    "currency": "USD",
+    "yahoo": "SOFI",
+    "value_eur": 1790.58,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Sabre Corp",
+    "ticker": "NASDAQ:SABR",
+    "account": "Banca",
+    "qty": 1000,
+    "currency": "USD",
+    "yahoo": "SABR",
+    "value_eur": 1481.53,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Arm Holdings",
+    "ticker": "NASDAQ:ARM",
+    "account": "Banca",
+    "qty": 10,
+    "currency": "USD",
+    "yahoo": "ARM",
+    "value_eur": 1618.93,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Amcor",
+    "ticker": "NYSE:AMCR",
+    "account": "Banca",
+    "qty": 40,
+    "currency": "USD",
+    "yahoo": "AMCR",
+    "value_eur": 1513.61,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Super Micro Computer",
+    "ticker": "NASDAQ:SMCI",
+    "account": "Banca",
+    "qty": 50,
+    "currency": "USD",
+    "yahoo": "SMCI",
+    "value_eur": 1210.23,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Cadence Design",
+    "ticker": "NASDAQ:CDNS",
+    "account": "Banca",
+    "qty": 4,
+    "currency": "USD",
+    "yahoo": "CDNS",
+    "value_eur": 1012.31,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Infineon",
+    "ticker": "ETR:IFX",
+    "account": "Banca",
+    "qty": 20,
+    "currency": "EUR",
+    "yahoo": "IFX.DE",
+    "value_eur": 988.7,
+    "ratio": 1.0,
+    "as_of": "2026-12-30"
+   },
+   {
+    "name": "Hims & Hers",
+    "ticker": "NYSE:HIMS",
+    "account": "Banca",
+    "qty": 60,
+    "currency": "USD",
+    "yahoo": "HIMS",
+    "value_eur": 679.43,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "PayPal",
+    "ticker": "NASDAQ:PYPL",
+    "account": "Banca",
+    "qty": 15,
+    "currency": "USD",
+    "yahoo": "PYPL",
+    "value_eur": 771.15,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Ouster",
+    "ticker": "NASDAQ:OUST",
+    "account": "Banca",
+    "qty": 25,
+    "currency": "USD",
+    "yahoo": "OUST",
+    "value_eur": 633.43,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Space Exploration",
+    "ticker": "NASDAQ:SPCX",
+    "account": "Banca",
+    "qty": 5,
+    "currency": "USD",
+    "yahoo": "SPCX",
+    "value_eur": 718.78,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Novo Nordisk",
+    "ticker": "NYSE:NVO",
+    "account": "Banca",
+    "qty": 12,
+    "currency": "USD",
+    "yahoo": "NVO",
+    "value_eur": 449.55,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Tuya",
+    "ticker": "NYSE:TUYA",
+    "account": "Banca",
+    "qty": 100,
+    "currency": "USD",
+    "yahoo": "TUYA",
+    "value_eur": 137.77,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Rigetti Computing",
+    "ticker": "NASDAQ:RGTI",
+    "account": "Banca",
+    "qty": 5,
+    "currency": "USD",
+    "yahoo": "RGTI",
+    "value_eur": 46.71,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "BigBear.ai",
+    "ticker": "NYSE:BBAI",
+    "account": "Banca",
+    "qty": 20,
+    "currency": "USD",
+    "yahoo": "BBAI",
+    "value_eur": 29.82,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Amkor Technology",
+    "ticker": "NASDAQ:AMKR",
+    "account": "Boursobank",
+    "qty": 5,
+    "currency": "USD",
+    "yahoo": "AMKR",
+    "value_eur": 138.39,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Qualcomm",
+    "ticker": "NASDAQ:QCOM",
+    "account": "Trade Republic",
+    "qty": 24.621445,
+    "currency": "USD",
+    "yahoo": "QCOM",
+    "value_eur": 3677.48,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Vanguard FTSE High Div Yield",
+    "ticker": "AMS:VHYL",
+    "account": "Trade Republic",
+    "qty": 6.201165,
+    "currency": "EUR",
+    "yahoo": "VHYL.AS",
+    "value_eur": 521.89,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Broadcom",
+    "ticker": "NASDAQ:AVGO",
+    "account": "Trade Republic",
+    "qty": 14.315253,
+    "currency": "USD",
+    "yahoo": "AVGO",
+    "value_eur": 5225.8,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Vanguard FTSE All-World Acc",
+    "ticker": "AMS:VWCE",
+    "account": "Trade Republic",
+    "qty": 13.830088,
+    "currency": "EUR",
+    "yahoo": "VWCE.AS",
+    "value_eur": 2369.12,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Vanguard EM Gov Bond Dist",
+    "ticker": "AMS:VEMT",
+    "account": "Trade Republic",
+    "qty": 164.007241,
+    "currency": "EUR",
+    "yahoo": "VEMT.AS",
+    "value_eur": 6363.15,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "ASE Technology",
+    "ticker": "NYSE:ASX",
+    "account": "Trade Republic",
+    "qty": 60.708033,
+    "currency": "USD",
+    "yahoo": "ASX",
+    "value_eur": 1748.98,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Amundi PEA EM ESG",
+    "ticker": "EPA:PAEEM",
+    "account": "Boursobank PEA",
+    "qty": 4,
+    "currency": "EUR",
+    "yahoo": "PAEEM.PA",
+    "value_eur": 135.3,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Amundi PEA MSCI Europe",
+    "ticker": "EPA:PCEU",
+    "account": "Boursobank PEA",
+    "qty": 3,
+    "currency": "EUR",
+    "yahoo": "PCEU.PA",
+    "value_eur": 122.87,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "iShares MSCI World PEA",
+    "ticker": "EPA:WPEA",
+    "account": "Boursobank PEA",
+    "qty": 130,
+    "currency": "EUR",
+    "yahoo": "WPEA.PA",
+    "value_eur": 938.86,
+    "ratio": 1.0,
+    "as_of": "2026-12-31"
+   },
+   {
+    "name": "Liquidità",
+    "ticker": "CASH",
+    "account": "Banca",
+    "qty": 3113.91,
+    "currency": "EUR",
+    "value_eur": 3113.91
+   },
+   {
+    "name": "Liquidità",
+    "ticker": "CASH",
+    "account": "Trade Republic",
+    "qty": 54.94,
+    "currency": "EUR",
+    "value_eur": 54.94
+   },
+   {
+    "name": "Liquidità",
+    "ticker": "CASH",
+    "account": "Boursobank",
+    "qty": 18.97,
+    "currency": "EUR",
+    "value_eur": 18.97
+   },
+   {
+    "name": "Liquidità",
+    "ticker": "CASH",
+    "account": "Boursobank PEA",
+    "qty": 15.81,
+    "currency": "EUR",
+    "value_eur": 15.81
+   }
+  ],
+  "stale": {}
+ }
+}
